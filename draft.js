@@ -19,6 +19,9 @@ const Draft=(()=>{
  const at=r=>date(r.start)?.x??date(r.end)?.x;
  const onAxis=x=>x>=1865&&x<1943;
  const kind=r=>dated.includes(r.type);
+ // A new element has practical screen dimensions at its creation zoom.
+ // Older drafts had no scale field; retain their original overview dimensions.
+ const scaleOf=(r,z=1)=>(r.scale??100)*z/100;
  const assetOK=x=>typeof x==="string"&&/^data:(image\/(png|jpeg|webp)|application\/pdf);base64,[a-zA-Z0-9+/]+=*$/.test(x);
  const color=x=>/^#[0-9A-Fa-f]{6}$/.test(x);
  function validate(doc,files){
@@ -32,6 +35,7 @@ const Draft=(()=>{
      if(r.url&&!/^https?:\/\/[^\s]+$/i.test(r.url))fail("El enlace debe comenzar con https:// o http://");
      if(r.color&&!color(r.color))fail("Color inválido.");
      for(const [key,min,max] of [["x",1865,1943],["y",0,540],["w",45,700],["h",24,460],["size",10,50],["opacity",10,100],["stroke",1,8],["crop",100,400],["cropX",0,100],["cropY",0,100]])if(!Number.isFinite(r[key])||r[key]<min||r[key]>max)fail("Valor fuera de rango en "+key);
+     if("scale" in r&&(!Number.isFinite(r.scale)||r.scale<1||r.scale>200))fail("Escala del objeto fuera de rango (1–200 %).");
      const a=date(r.start),b=date(r.end);if(a&&b&&a.lo>b.hi)fail("El final es anterior al inicio.");
      if(r.file&&(!/^[a-f0-9-]{36}$/.test(r.file)||!assetOK(files[r.file])))fail("Falta un archivo o su formato no es compatible.");
      ids.set(r.id,r);
@@ -46,10 +50,10 @@ const Draft=(()=>{
    }
    return doc;
  }
- function create(type,x,y){
+ function create(type,x,y,zoom=1){
    const width={forma:128,marco:360,medio:200,texto:235,nota:192};
    const height={forma:84,marco:205,medio:135,texto:62,nota:105};
-   return {id:uid(),type,title:"",x:Math.max(1865,Math.min(1942.99,x)),y:Math.max(0,Math.min(540,y)),w:width[type]||184,h:height[type]||89,size:type==="texto"?22:14,opacity:100,stroke:2,crop:100,cropX:50,cropY:50,shape:"Rectángulo",align:"Izquierda",from:"ego",to:"",start:"",end:"",certainty:"Por revisar",source:"",media:"",file:"",locked:false};
+   return {id:uid(),type,title:"",scale:Math.round(10000/Math.max(1,Math.min(24,zoom)))/100,x:Math.max(1865,Math.min(1942.99,x)),y:Math.max(0,Math.min(540,y)),w:width[type]||184,h:height[type]||89,size:type==="texto"?22:14,opacity:100,stroke:2,crop:100,cropX:50,cropY:50,shape:"Rectángulo",align:"Izquierda",from:"ego",to:"",start:"",end:"",certainty:"Por revisar",source:"",media:"",file:"",locked:false};
  }
  function bundle(doc,files){
    const selected={};
@@ -61,6 +65,6 @@ const Draft=(()=>{
    if(data?.format!=="universo-pizzurno/1"||!data.files||typeof data.files!=="object")fail("La copia no es de Universo Pizzurno.");
    return bundle(validate(data.doc,data.files),data.files);
  }
- return {types,theme,blank,create,validate,read,bundle,uid,kind,date,at,onAxis};
+ return {types,theme,blank,create,validate,read,bundle,uid,kind,date,at,onAxis,scaleOf};
 })();
 if(typeof module!=="undefined")module.exports=Draft;

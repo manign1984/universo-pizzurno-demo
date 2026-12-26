@@ -26,4 +26,18 @@ const files={[b.file]:"data:image/png;base64,AA==",unused:"data:application/pdf;
 const pack=D.bundle(doc,files);assert.equal(Object.keys(pack.files).length,1);
 assert.deepEqual(D.read(JSON.stringify(pack)),pack);
 assert.throws(()=>D.read('{"format":"otro"}'));
-console.log("OK: fechas, archivos, vínculos, integridad y restauración de la copia local.");
+// Object scale is optional in backups made before the spatial zoom release.
+const legacy=fixture("texto");delete legacy.scale;
+assert.equal(D.scaleOf(legacy,1),1);assert.equal(D.scaleOf(legacy,24),24);
+const detail={...D.create("medio",1900,100,8),title:"TEST"};
+assert.equal(detail.scale,12.5);assert.equal(D.scaleOf(detail,1),.125);
+assert.equal(D.scaleOf(detail,8),1);assert.equal(D.scaleOf(detail,16),2);
+for(const z of [1,1.5,3,7.27,24]){
+ const r={...D.create("texto",1900,100,z),title:"TEST"};
+ assert.ok(Math.abs(D.scaleOf(r,z)-1)<.0015);
+}
+const scaled={...D.blank(),items:[legacy,detail]};
+assert.deepEqual(D.read(JSON.stringify(D.bundle(scaled,{}))).doc,scaled);
+for(const scale of [0,-1,201,"50",NaN])
+ assert.throws(()=>D.validate({...scaled,items:[{...detail,scale}]},{}));
+console.log("OK: fechas, archivos, vínculos, escalas de objetos, compatibilidad y restauración de la copia local.");
