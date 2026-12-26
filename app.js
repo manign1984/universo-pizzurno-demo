@@ -63,6 +63,9 @@ function render(resetScroll=false,{navigation="auto"}={}){
   $("sort").classList.toggle("hidden",isCanvas);
   $("period").classList.toggle("hidden",!isTime);
   $("fitView").classList.toggle("hidden",!isCanvas);
+  $("gridSettings").classList.toggle("hidden",!isCanvas);
+  $("distanceNote").classList.toggle("hidden",!isCanvas);
+  if(!isCanvas)$("gridSettings").open=false;
   $("zoomControl").classList.toggle("hidden",!isTime);
   $("zoomSlider").classList.toggle("hidden",!isCanvas);
   $("canvasView").classList.toggle("active",state.view==="canvas");$("tableView").classList.toggle("active",state.view==="table");
@@ -120,6 +123,16 @@ $("minus").onclick=()=>state.view==="canvas"?canvas.zoomBy(1/1.5):zoom(-.5);
 $("plus").onclick=()=>state.view==="canvas"?canvas.zoomBy(1.5):zoom(.5);
 $("zoomSlider").oninput=e=>canvas?.setZoom(+e.target.value);
 $("fitView").onclick=()=>{cancelPendingSearch();state.period="all";$("period").value="all";render(true,{navigation:"overview"});};
+function updateGrid(){
+  const enabled=$("gridEnabled").checked,raw=$("gridTime").value;
+  $("gridStatus").textContent=enabled?"Sí":"No";
+  $("gridSettings").classList.toggle("grid-active",enabled);
+  canvas?.setGrid({enabled,months:raw==="auto"?"auto":Number(raw),vertical:Number($("gridVertical").value),weight:Number($("gridWeight").value)});
+}
+for(const id of ["gridEnabled","gridTime","gridVertical","gridWeight"])$(id).addEventListener("change",updateGrid);
+document.addEventListener("pointerdown",e=>{if($("gridSettings").open&&!$("gridSettings").contains(e.target))$("gridSettings").open=false});
+$("gridSettings").addEventListener("keydown",e=>{if(e.key==="Escape"&&$("gridSettings").open){e.stopPropagation();$("gridSettings").open=false;$("gridSettings").querySelector("summary").focus()}});
+$("centerEgo").onclick=()=>canvas?.centerEgo();
 $("canvasView").onclick=()=>{state.view="canvas";state.mode="dated";state.zoom=1;render(true)};
 $("tableView").onclick=()=>{state.view="table";state.mode="dated";state.zoom=1;render(true)};
 for(const [id,dx,dy] of [["panLeft",135,0],["panRight",-135,0],["panUp",0,110],["panDown",0,-110]])$(id).onclick=()=>canvas?.pan(dx,dy);

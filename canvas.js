@@ -11,6 +11,7 @@ class TimelineCanvas {
     this.maxYear = options.maxYear ?? 1943;
     this.axisH = 0;
     this.maxZoom = 24;
+    this.grid={enabled:false,months:12,vertical:50,weight:1};
     this.monthNames = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
     this.world = new window.TimelineWorld(options.records??[],{
       minYear:this.minYear,maxYear:this.maxYear,positions:options.positions??{}
@@ -142,6 +143,15 @@ class TimelineCanvas {
       }else if(search.trim()&&this.records.length)this.focusSearch(false);
       else this.fit(false);
     }else this.schedule();
+  }
+  setGrid(settings){
+    this.grid={...this.grid,...settings};
+    this.schedule();
+  }
+  centerEgo(){
+    this.syncViewport();this.stopAnimation(false);
+    this.engine.setPose({...this.camera,y:this.world.middle});
+    this.updateStatus();this.schedule();
   }
   fit(animate=true){this.moveTo(this.engine.fitPose(),animate,"Vista general")}
   focusSearch(animate=true){
@@ -360,27 +370,20 @@ class TimelineCanvas {
     // Diagnostic coordinates describe the same camera used by the ruler.
     Object.assign(this.stage.dataset,{cameraX:String(this.camera.x),cameraY:String(this.camera.y),cameraZoom:String(this.camera.z)});
     const scale=this.timeScale(d.sx),ticks=this.timeTicks(v,scale,d);
-    for(const tick of ticks){
-      const line=this.make("div","scene-gridline"+(tick.major?" major":""));
-      this.position(line,{left:tick.x,top:0,height:d.h});background.append(line);
-    }
+    if(this.grid.enabled)this.drawGrid(background,v,scale,d);
     const occupied=[];
-    for(const band of this.world.visibleBands){
-      const a=this.project(0,band.top,d).y,b=this.project(0,band.bottom,d).y;
-      if(b<0||a>d.h)continue;
-      const typeClass=band.type==="persona"?"people":"institutions";
-      const el=this.make("div","scene-band "+typeClass);
-      this.position(el,{left:0,top:Math.max(0,a),width:d.w,height:Math.min(d.h,b)-Math.max(0,a)});background.append(el);
-      const label=this.make("div","scene-band-label "+typeClass);
-      label.append(this.make("span","band-dot"),this.make("span","",band.type==="persona"?"Personas":"Instituciones"),this.make("span","band-count",String(band.count)));
-      const top=Math.max(8,a+9);
-      if(top<d.h-15){this.position(label,{left:14,top});result.append(label);occupied.push({left:14,right:168,top,bottom:top+27});}
-    }
+    const axis=this.drawLifeAxis(result,v,d);
+    if(axis)occupied.push(axis);
     const candidates=[];
     for(const item of this.nodes()){
       const anchor=this.project(item.x,item.y,d),size=this.cardSize(item,d,level);
-      const box={left:anchor.x-size.w/2,top:anchor.y-size.h-7,width:size.w,height:size.h,
-        right:anchor.x+size.w/2,bottom:anchor.y-7};
+      const boxAt=above=>{const top=above?anchor.y-size.h-7:anchor.y+7;
+        return {left:anchor.x-size.w/2,top,width:size.w,height:size.h,right:anchor.x+size.w/2,bottom:top+size.h}};
+      let box=boxAt(true);
+      const alternative=boxAt(false);
+      const crossesAxis=b=>axis&&b.left<axis.right&&b.right>axis.left&&b.top<axis.bottom&&b.bottom>axis.top;
+      // Only the screen-space annotation can flip, never the historical pin.
+      if((crossesAxis(box)||box.top<0)&&!crossesAxis(alternative)&&alternative.bottom<=d.h)box=alternative;
       const xa=item.cluster?this.project(item.start,item.y,d).x:anchor.x;
       const xb=this.project(item.end??item.x,item.y,d).x;
       const railVisible=anchor.y>=-6&&anchor.y<=d.h+6&&Math.max(xa,xb)>=0&&Math.min(xa,xb)<=d.w;
@@ -425,6 +428,67 @@ class TimelineCanvas {
     this.drawRuler(v,scale,ticks,d);
     this.updateStatus();
     this.opts.onZoom?.(this.camera.z,level);
+  }
+  drawGrid(root,v,scale,d){
+    // Keep the selected grid anchored to calendar months and the ego axis.
+    // At small scales, omit a whole multiple rather than rendering subpixel lines.
+    const months=this.grid.months==="auto"?scale.tickMonths:this.grid.months;
+    const effectiveMonths=months*Math.max(1,Math.ceil(6/(months*d.sx/12)));
+    const gridTicks=this.timeTicks(v,{months:false,tickMonths:effectiveMonths,labelMonths:effectiveMonths},d);
+    for(const tick of gridTicks){
+      const line=this.make("div","scene-mesh-line vertical");
+      this.position(line,{left:tick.x,top:0,width:this.grid.weight,height:d.h});
+      root.append(line);
+    }
+    const step=this.grid.vertical*Math.max(1,Math.ceil(6/(this.grid.vertical*d.sy)));
+    const first=Math.ceil((Math.max(v.top,this.world.bounds.top)-this.world.middle)/step)*step;
+    const last=Math.min(v.bottom,this.world.bounds.bottom)-this.world.middle;
+    for(let delta=first;delta<=last;delta+=step){
+      if(delta===0)continue; // The biographical axis is a separate layer.
+      const line=this.make("div","scene-mesh-line horizontal");
+      this.position(line,{left:0,top:this.project(0,this.world.middle+delta,d).y,width:d.w,height:this.grid.weight});
+      root.append(line);
+    }
+  }
+  drawLifeAxis(root,v,d){
+    const bio=window.PizzurnoBiography,y=this.project(0,this.world.middle,d).y;
+    const birthX=this.project(bio.birth,0,d).x,deathX=this.project(bio.death,0,d).x;
+    const left=Math.max(0,birthX),right=Math.min(d.w,deathX);
+    if(y<-22||y>d.h+22||right<=left)return null;
+    const axis=this.make("div","scene-life-axis");
+    axis.setAttribute("role","img");
+    axis.setAttribute("aria-label","Vida de Pablo Pizzurno: 11 de julio de 1865 a 20 de marzo de 1940. Las marcas indican años cumplidos. Las distancias verticales aún no representan intensidad.");
+    this.position(axis,{left,top:y,width:right-left});
+    root.append(axis);
+    const axisLabel=this.make("span","ego-axis-title","Pizzurno · edad (años)");
+    this.position(axisLabel,{left:Math.max(5,left+4),top:y+10});
+    if(right-left>135&&y+28<d.h)root.append(axisLabel);
+    const marks=bio.ticks(v.left,v.right,d.sx);
+    const deathVisible=deathX>=0&&deathX<=d.w;
+    const birthVisible=birthX>=0&&birthX<=d.w;
+    const labelBounds=[];
+    const addLabel=(m,x)=>{
+      const special=m.kind!=="birthday";
+      const value=m.kind==="death"?"74 · fallece":m.kind==="birth"?"0 · nace":String(m.age);
+      const w=m.kind==="death"?73:m.kind==="birth"?50:24;
+      const labelLeft=m.kind==="death"?Math.max(2,x-w):m.kind==="birth"?Math.min(d.w-w-2,x):x-w/2;
+      if(labelLeft<1||labelLeft+w>d.w-1||labelBounds.some(b=>labelLeft<b.right+5&&labelLeft+w>b.left-5))return;
+      labelBounds.push({left:labelLeft,right:labelLeft+w});
+      const label=this.make("span","ego-age-label"+(special?" endpoint":""),value);
+      this.position(label,{left:labelLeft,top:y-22,width:w});label.style.textAlign=m.kind==="death"?"right":m.kind==="birth"?"left":"center";
+      root.append(label);
+    };
+    // Reserve the endpoints first; nearby age labels yield to them.
+    if(birthVisible)addLabel({kind:"birth",age:0},birthX);
+    if(deathVisible)addLabel({kind:"death",age:74},deathX);
+    for(const m of marks){
+      const x=this.project(m.x,0,d).x;
+      const mark=this.make("span","ego-age-mark"+(m.label?" major":"")+(m.kind==="death"||m.kind==="birth"?" endpoint":""));
+      this.position(mark,{left:x,top:y});
+      root.append(mark);
+      if(m.label&&m.kind==="birthday")addLabel(m,x);
+    }
+    return {left:Math.max(0,left-5),right:Math.min(d.w,right+5),top:y-25,bottom:y+29};
   }
   timeScale(pxPerYear){
     // Choose spacing by screen pixels, not by arbitrary zoom percentages.

@@ -14,7 +14,11 @@ const baseline=new Map([...world.byId].map(([id,n])=>[id,[n.x,n.y,n.row]]));
 const canonical=Object.fromEntries(Object.entries(world.levels).map(([level,nodes])=>[level,new Map(nodes.map(n=>[n.id,[n.x,n.y]]))]));
 check(()=>assert.equal(world.byId.size,29));
 check(()=>assert.equal(records.length,33));
-check(()=>assert.deepEqual(world.bounds,{left:1865,right:1943,top:0,bottom:540}));
+check(()=>assert.equal((world.bounds.top+world.bounds.bottom)/2,world.middle));
+for(const type of world.types){
+  const typed=[...world.byId.values()].filter(n=>n.lane===type);
+  check(()=>assert.ok(typed.some(n=>n.y<world.middle)&&typed.some(n=>n.y>world.middle)));
+}
 check(()=>assert.deepEqual(world.snapshot(),saved));
 for(const filter of [r=>r.type==="persona",r=>r.type==="institución",r=>r.id==="DEMO-007",r=>r.a?.year===1903,()=>false,()=>true]){
   world.show(records.filter(filter));
@@ -26,11 +30,11 @@ for(const filter of [r=>r.type==="persona",r=>r.type==="institución",r=>r.id===
   check(()=>assert.deepEqual(new Map([...world.byId].map(([id,n])=>[id,[n.x,n.y,n.row]])),baseline));
 }
 // Reordering or adding a record must not move known slots. Dense growth
-// may extend the world bounds, but not the positions of either sector.
+// may extend symmetric world bounds, but not the positions of existing records.
 const synthetic=Array.from({length:12},(_,i)=>({id:"NEW-"+i,type:"persona",name:"Synthetic test only",a:{x:1903.3,year:1903},b:null}));
 const expanded=new World([...synthetic,...records].reverse(),{positions:saved});
 check(()=>assert.ok(expanded.bounds.top<world.bounds.top));
-check(()=>assert.equal(expanded.bounds.bottom,world.bounds.bottom));
+check(()=>assert.equal(expanded.bounds.bottom-world.middle,world.middle-expanded.bounds.top));
 for(const [id,pos] of baseline)check(()=>{const n=expanded.byId.get(id);assert.deepEqual([n.x,n.y,n.row],pos)});
 for(const [level,nodes] of Object.entries(world.levels)){
   const expandedNodes=new Map(expanded.levels[level].map(n=>[n.id,[n.x,n.y]]));
@@ -73,7 +77,7 @@ for(const [w,h] of [[390,300],[768,460],[1707,553],[1920,790]]){
   camera.setViewport(w+100,h+50);
   check(()=>{near(camera.pose.x,pose.x);near(camera.pose.y,pose.y);near(camera.pose.z,pose.z)});
   camera.setPose({x:-1e9,y:1e9,z:100});
-  check(()=>assert.ok(camera.pose.x>=1860&&camera.pose.y<600&&camera.pose.z===24));
+  check(()=>assert.ok(camera.pose.x>=1860&&camera.pose.y<=world.bounds.bottom+32&&camera.pose.z===24));
   camera.setPose(camera.fitPose());
   check(()=>assert.equal(camera.pose.z,1));
 }
