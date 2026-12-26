@@ -67,7 +67,7 @@ function render(resetScroll=false){
   $("canvasView").classList.toggle("active",state.view==="canvas");$("tableView").classList.toggle("active",state.view==="table");
   $("canvasView").setAttribute("aria-pressed",state.view==="canvas");$("tableView").setAttribute("aria-pressed",state.view==="table");
   if(isCanvas){
-    if(!canvas)canvas=new window.TimelineCanvas($("zoomStage"),{minYear:1865,maxYear:1943,dateText,onOpen:openDetails,onZoom:updateZoomControls});
+    if(!canvas)canvas=new window.TimelineCanvas($("zoomStage"),{minYear:1865,maxYear:1943,records:D.records,positions:window.PIZZURNO_POSITIONS,dateText,onOpen:openDetails,onZoom:updateZoomControls});
     canvas.setRecords(dated,{reset:resetScroll,period:state.period,search:state.query});
     updateZoomControls(canvas.camera.z,canvas.level());
   }else if(isTime){
@@ -88,7 +88,7 @@ a.innerHTML='<div class="section-label">Temporalidad de ejemplo</div><div class=
 function openDetails(rs){if(!rs.length)return;focusBefore=document.activeElement;state.selected=rs[0].entity;document.querySelectorAll(".entity-row").forEach(r=>r.classList.toggle("selected",r.dataset.entity===state.selected));const first=rs[0];$("drawerType").textContent=first.type;$("drawerTitle").textContent=first.name;$("drawerSubtitle").textContent=[first.activity||first.category||"",countLabel(rs.length,"registro","registros")].filter(Boolean).join(" · ");const body=$("drawerBody");body.replaceChildren();if(rs.length>1){const heading=el("div","section-label","Registros disponibles");body.append(heading)}const tabWrap=el("div","");const detail=el("section","record-detail");detail.id="recordDetail";body.append(tabWrap,detail);const select=r=>{tabWrap.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.record===r.id));detailRecord(r)};if(rs.length>1){for(const r of rs){let b=el("button","rec-tab");b.dataset.record=r.id;b.innerHTML='<span><strong>'+safe(r.kind)+'</strong><small>'+safe(dateText(r))+'</small></span><span>›</span>';b.onclick=()=>select(r);tabWrap.append(b)}}select(first);$("drawer").classList.add("open");$("drawer").removeAttribute("inert");$("drawer").setAttribute("aria-hidden","false");$("overlay").classList.add("open");$("closeDrawer").focus();}
 function closeDetails(){state.selected=null;document.querySelectorAll(".entity-row.selected").forEach(r=>r.classList.remove("selected"));$("drawer").classList.remove("open");$("drawer").setAttribute("inert","");$("drawer").setAttribute("aria-hidden","true");$("overlay").classList.remove("open");focusBefore?.focus?.();focusBefore=null}
 $("closeDrawer").onclick=closeDetails;$("overlay").onclick=closeDetails;document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("drawer").classList.contains("open"))closeDetails();if(e.key==="Tab"&&$("drawer").classList.contains("open")){const f=[...$("drawer").querySelectorAll('button:not([disabled]),a[href]')];if(f.length){if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f.at(-1).focus()}else if(!e.shiftKey&&document.activeElement===f.at(-1)){e.preventDefault();f[0].focus()}}}})
-$("typeButtons").addEventListener("click",e=>{let b=e.target.closest("button[data-type]");if(!b)return;state.type=b.dataset.type;document.querySelectorAll("#typeButtons button").forEach(x=>{x.classList.toggle("active",x===b);x.setAttribute("aria-pressed",x===b)});render(true)});
+$("typeButtons").addEventListener("click",e=>{let b=e.target.closest("button[data-type]");if(!b)return;state.type=b.dataset.type;document.querySelectorAll("#typeButtons button").forEach(x=>{x.classList.toggle("active",x===b);x.setAttribute("aria-pressed",x===b)});render(false)});
 let timer;$("search").oninput=e=>{state.query=e.target.value;clearTimeout(timer);timer=setTimeout(()=>render(true),100)};
 $("period").onchange=e=>{state.period=e.target.value;state.zoom=1;render(true)};
 $("sort").onchange=e=>{state.sort=e.target.value;render(true)};
@@ -107,7 +107,7 @@ function toggleExpanded(force){
   surface.classList.toggle("is-expanded",enabled);document.body.classList.toggle("expanded-view",enabled);
   $("expandView").setAttribute("aria-pressed",String(enabled));$("expandView").setAttribute("aria-label",enabled?"Salir del lienzo expandido":"Expandir lienzo");
   $("expandView").title=enabled?"Salir del lienzo expandido":"Expandir lienzo";
-  setTimeout(()=>{if(state.view==="canvas"){canvas.layout=null;canvas.schedule()}else adjustWidth()},30);
+  setTimeout(()=>{if(state.view==="canvas"){canvas.syncViewport();canvas.schedule()}else adjustWidth()},30);
 }
 $("expandView").onclick=()=>toggleExpanded();
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("drawer").classList.contains("open")&&surface.classList.contains("is-expanded"))toggleExpanded(false)});

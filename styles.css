@@ -206,3 +206,8 @@ body{height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidd
   .scene-navigation-controls .scene-pan button{width:23px}
   .ruler-year{font-size:10px}
 }
+
+/* A label may disappear in dense regions; its world-space marker remains actionable. */
+.scene-pin.pin-action{pointer-events:auto;cursor:pointer;padding:0;min-width:0;min-height:0;z-index:3;width:11px;height:11px}
+.scene-pin.pin-action::after{content:"";position:absolute;inset:-6px;border-radius:50%}
+.scene-pin.pin-action:hover,.scene-pin.pin-action:focus-visible{outline:2px solid #fff;box-shadow:0 0 0 4px #457d86;z-index:7}

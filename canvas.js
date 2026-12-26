@@ -1,18 +1,23 @@
 "use strict";
 
-/* A 2D camera, not a 3D scene. The x coordinate is time; the y coordinate is
-   the spatial arrangement of the cards. Labels remain readable as we zoom. */
+/* DOM renderer and input controller for the fixed 2D TimelineWorld.
+   All coordinates and camera transformations live in independent modules.
+   Cards remain readable screen-space labels anchored to world-space pins. */
 class TimelineCanvas {
   constructor(stage, options) {
     this.stage = stage;
     this.opts = options;
     this.minYear = options.minYear ?? 1865;
     this.maxYear = options.maxYear ?? 1943;
-    this.baseHeight = 540;
     this.axisH = 0;
     this.maxZoom = 24;
     this.monthNames = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
-    this.camera = { x: (this.minYear+this.maxYear)/2, y: this.baseHeight/2, z: 1 };
+    this.world = new window.TimelineWorld(options.records??[],{
+      minYear:this.minYear,maxYear:this.maxYear,positions:options.positions??{}
+    });
+    this.engine = new window.TimelineCamera(this.world.bounds,{
+      width:stage.clientWidth,height:stage.clientHeight,maxZoom:this.maxZoom
+    });
     this.records = [];
     this.period = "all";
     this.frame = 0;
@@ -20,7 +25,6 @@ class TimelineCanvas {
     this.pointers = new Map();
     this.suppressClick = false;
     this.dragged = false;
-    this.layout = null;
     this.lastLevel = "";
     this.layers = {
       background: stage.querySelector(".scene-background"),
@@ -84,119 +88,101 @@ class TimelineCanvas {
       this.zoomAt(this.camera.z*Math.exp(-Math.max(-280,Math.min(280,e.deltaY*unit))*.0025),x,d.h/2,false);
     },{passive:false});
     this.map.addEventListener("keydown",e=>this.key(e));
-    if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>{this.layout=null;this.schedule()}).observe(stage);
+    if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>{this.syncViewport();this.schedule()}).observe(stage);
   }
-  dimensions(z=this.camera.z){
+  get camera(){return this.engine.pose}
+  syncViewport(){
     const w=this.stage.clientWidth,h=this.stage.clientHeight;
-    const pad=Math.min(76,Math.max(24,w*.058));
-    const bh=Math.max(100,h-this.axisH);
-    return {w,h,bh,sx:Math.max(1,(w-pad*2)/(this.maxYear-this.minYear))*z,sy:bh/this.baseHeight*Math.min(z,9),pad};
+    if(w&&h&&(this.engine.viewport.w!==w||this.engine.viewport.h!==h))this.engine.setViewport(w,h);
   }
+  dimensions(z=this.camera.z){return this.engine.metrics(z)}
   level(z=this.camera.z){return z<1.75?0:z<4?1:2}
   levelName(z=this.camera.z){return ["Panorama","Exploración","Detalle"][this.level(z)]}
   local(e){const r=this.stage.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
-  project(x,y,d=this.dimensions()){return {x:(x-this.camera.x)*d.sx+d.w/2,y:(y-this.camera.y)*d.sy+this.axisH+d.bh/2}}
-  unproject(x,y,d=this.dimensions()){return{x:this.camera.x+(x-d.w/2)/d.sx,y:this.camera.y+(y-this.axisH-d.bh/2)/d.sy}}
-  edges(d=this.dimensions()){const a=this.unproject(0,this.axisH,d),b=this.unproject(d.w,d.h,d);return{left:a.x,right:b.x,top:a.y,bottom:b.y}}
-  clamp(){
-    const d=this.dimensions();
-    if(!d.w||!d.h)return;
-    const l=this.layout ?? this.getLayout(d);
-    const halfX=d.w/(2*d.sx), halfY=d.bh/(2*d.sy);
-    const padYear=Math.min(10,(d.pad+125)/d.sx);
-    const lo=this.minYear-padYear,hi=this.maxYear+padYear;
-    const clampMid=(v,a,b,half)=>b-a<=2*half?(a+b)/2:Math.max(a+half,Math.min(b-half,v));
-    this.camera.x=clampMid(this.camera.x,lo,hi,halfX);
-    this.camera.y=clampMid(this.camera.y,-10,l.height+12,halfY);
-  }
+  project(x,y,d=this.dimensions()){return this.engine.project(x,y,d)}
+  unproject(x,y,d=this.dimensions()){return this.engine.unproject(x,y,d)}
+  edges(d=this.dimensions()){return this.engine.edges(d)}
   setRecords(records,{reset=false,period="all",search=""}={}){
-    this.records=records.slice();
-    this.layout=null;
+    this.syncViewport();
+    this.world.show(records);
+    this.records=this.world.visibleRecords;
     const changed=this.period!==period;
     this.period=period;
     if(reset||changed){
       if(period!=="all"){
         const start=+period;
         this.focusRange(start,Math.min(start+10,this.maxYear),false);
-      }else if(search.trim()&&records.length){
-        const starts=records.map(r=>this.start(r));
-        const ends=records.map(r=>this.end(r));
-        const a=Math.min(...starts), b=Math.max(...ends);
-        this.focusRange(a-1,b+1,false);
+      }else if(search.trim()&&this.records.length){
+        const starts=this.records.map(r=>this.world.start(r));
+        const ends=this.records.map(r=>this.world.end(r));
+        this.focusRange(Math.min(...starts)-1,Math.max(...ends)+1,false);
       }else this.fit(false);
     }else this.schedule();
   }
-  start(r){return r.a?.x??r.b?.x??this.minYear}
-  end(r){return Math.max(this.start(r),r.b?.x??this.start(r))}
-  fit(animate=true){this.moveTo({x:(this.minYear+this.maxYear)/2,y:this.baseHeight/2,z:1},animate)}
-  layoutAt(z){
-    const saved=this.camera.z,oldLayout=this.layout;this.camera.z=z;this.layout=null;
-    const d=this.dimensions(z),layout=this.getLayout(d);
-    this.camera.z=saved;this.layout=oldLayout;
-    return {layout,d};
+  fit(animate=true){this.moveTo(this.engine.fitPose(),animate)}
+  nodes(z=this.camera.z){
+    return this.world.nodes(this.level(z),this.engine.viewport.w<600);
   }
-  targetY(r,z,x){
-    const {layout,d}=this.layoutAt(z);
-    const ids=new Set(r.map(i=>i.id));
-    const matches=layout.items.filter(i=>i.records.some(j=>ids.has(j.id)));
-    const item=matches.sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];
-    return item?item.y+item.h/(2*d.sy):this.baseHeight/2;
+  cardSize(item,d,level){
+    return {w:level===0?Math.min(158,Math.max(105,d.sx*(d.w<600?20:10)-24)):level===1?188:238,
+      h:level===0?100:level===1?111:165};
+  }
+  focusY(item){
+    // Center the world pin, not the screen label, so subsequent centered
+    // zooms continue to inspect the same fixed location.
+    return item?.y??this.engine.fitPose().y;
   }
   focusRange(a,b,animate=true){
     const span=Math.max(4,b-a);
-    const z=Math.max(1,Math.min(this.maxZoom,(this.maxYear-this.minYear)/(span+5)*.87));
-    const x=(a+b)/2, matches=this.records.filter(r=>this.start(r)<b&&this.end(r)>=a);
-    this.moveTo({x,y:z===1?this.baseHeight/2:this.targetY(matches,z,x),z},animate);
+    const z=this.engine.clampZoom((this.maxYear-this.minYear)/(span+5)*.87);
+    const x=(a+b)/2;
+    const matches=this.nodes(z).filter(n=>n.records.some(r=>this.world.start(r)<b&&this.world.end(r)>=a));
+    const target=matches.sort((p,q)=>Math.abs(p.x-x)-Math.abs(q.x-x))[0];
+    this.moveTo({x,y:z===1?this.engine.fitPose().y:this.focusY(target),z},animate);
   }
   focusNode(item){
-    const z=this.camera.z;
-    const target=Math.min(this.maxZoom,Math.max(z<1.75?2.4:4.2,z*1.6));
-    this.moveTo({x:item.x,y:this.targetY(item.records,target,item.x),z:target},true);
+    // An intentional navigation to a group can reframe the camera. A manual
+    // wheel/pinch never invokes this function or changes the world layout.
+    const z=this.camera.z,targetZ=this.engine.clampZoom(Math.max(z<1.75?2.4:4.2,z*1.6));
+    const ids=new Set(item.records.map(r=>r.id));
+    const candidates=this.nodes(targetZ).filter(n=>n.records.some(r=>ids.has(r.id)));
+    const chosen=candidates.sort((a,b)=>Math.abs(a.x-item.x)-Math.abs(b.x-item.x)||Math.abs(a.y-item.y)-Math.abs(b.y-item.y))[0]??item;
+    this.moveTo({x:chosen.x,y:this.focusY(chosen),z:targetZ},true);
   }
-  moveTo(target,animate=true){
-    if(this.animation)cancelAnimationFrame(this.animation);
-    const source={...this.camera}; target.z=Math.max(1,Math.min(this.maxZoom,target.z));
+  stopAnimation(){
+    if(this.animation){cancelAnimationFrame(this.animation);this.animation=0}
+  }
+  tween(poseAt,animate=true){
+    this.stopAnimation();
     if(!animate||window.matchMedia("(prefers-reduced-motion: reduce)").matches){
-      this.camera={...target};this.layout=null;this.clamp();this.schedule();return;
+      this.engine.setPose(poseAt(1));this.schedule();return;
     }
     const t0=performance.now(),duration=280;
     const tick=now=>{
       const k=Math.min(1,(now-t0)/duration),t=1-Math.pow(1-k,3);
-      this.camera={x:source.x+(target.x-source.x)*t,y:source.y+(target.y-source.y)*t,z:source.z*Math.pow(target.z/source.z,t)};
-      this.layout=null;this.clamp();this.schedule();
+      this.engine.setPose(poseAt(t));this.schedule();
       if(k<1)this.animation=requestAnimationFrame(tick);else this.animation=0;
     };
     this.animation=requestAnimationFrame(tick);
   }
-  zoomAt(z,x,y,animate=false){
-    z=Math.max(1,Math.min(this.maxZoom,z));
-    const old=this.unproject(x,y),next=this.dimensions(z);
-    const target={z,x:old.x-(x-next.w/2)/next.sx,y:old.y-(y-this.axisH-next.bh/2)/next.sy};
-    // At semantic transitions, row packing changes. If a zoom would leave
-    // every card of the visible time slice off-screen vertically, bring
-    // the nearest one into view without changing the requested time/zoom.
-    if(z>this.camera.z&&this.level(z)>0)this.keepDetailsInView(target,next);
-    this.moveTo(target,animate);
+  moveTo(target,animate=true){
+    const source={...this.camera},end=this.engine.constrain(target);
+    this.tween(t=>({x:source.x+(end.x-source.x)*t,y:source.y+(end.y-source.y)*t,
+      z:source.z*Math.pow(end.z/source.z,t)}),animate);
   }
-  keepDetailsInView(target,d){
-    const {layout}=this.layoutAt(target.z);
-    const left=target.x-d.w/(2*d.sx),right=target.x+d.w/(2*d.sx);
-    const candidates=layout.items.filter(item=>{
-      const half=item.w/(2*d.sx);
-      return item.x+half>=left&&item.x-half<=right;
-    });
-    if(!candidates.length)return;
-    const halfY=d.bh/(2*d.sy),top=target.y-halfY,bottom=target.y+halfY;
-    if(candidates.some(item=>item.y+item.h/d.sy>top&&item.y<bottom))return;
-    const center=item=>item.y+item.h/(2*d.sy);
-    candidates.sort((a,b)=>Math.abs(center(a)-target.y)-Math.abs(center(b)-target.y)||Math.abs(a.x-target.x)-Math.abs(b.x-target.x));
-    target.y=center(candidates[0]);
+  zoomAt(z,x,y,animate=false,to={x,y}){
+    this.syncViewport();
+    const source={...this.camera},from={x,y},target=this.engine.clampZoom(z);
+    const anchor=this.engine.unproject(x,y,this.dimensions(source.z),source);
+    // Recompute from the same anchor on every animation frame; linear
+    // interpolation of camera centers would otherwise drift under the cursor.
+    this.tween(t=>this.engine.anchoredPose(anchor,source.z*Math.pow(target/source.z,t),
+      {x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t}),animate);
   }
-  zoomBy(mult){const d=this.dimensions();this.zoomAt(this.camera.z*mult,d.w/2,this.axisH+d.bh/2,true)}
-  setZoom(z){const d=this.dimensions();this.zoomAt(+z,d.w/2,this.axisH+d.bh/2,false)}
+  zoomBy(mult){const d=this.dimensions();this.zoomAt(this.camera.z*mult,d.w/2,d.h/2,true)}
+  setZoom(z){const d=this.dimensions();this.zoomAt(+z,d.w/2,d.h/2,false)}
   pan(dx,dy){
-    if(this.animation){cancelAnimationFrame(this.animation);this.animation=0}
-    const d=this.dimensions();this.camera.x-=dx/d.sx;this.camera.y-=dy/d.sy;this.clamp();this.schedule();
+    this.stopAnimation();this.engine.setPose(this.engine.panPose(dx,dy));this.schedule();
   }
   wheel(e){
     e.preventDefault();
@@ -223,14 +209,15 @@ class TimelineCanvas {
       const dist=Math.hypot(prev.x-other.x,prev.y-other.y),next=Math.hypot(p.x-other.x,p.y-other.y);
       const x=(prev.x+other.x)/2,y=(prev.y+other.y)/2;
       const targetX=(p.x+other.x)/2,targetY=(p.y+other.y)/2;
-      if(dist>5&&next>5)this.zoomAt(this.camera.z*next/dist,x,y,false);
-      this.pan(targetX-x,targetY-y);return;
+      if(dist>5&&next>5)this.zoomAt(this.camera.z*next/dist,x,y,false,{x:targetX,y:targetY});
+      else this.pan(targetX-x,targetY-y);
+      return;
     }
     if(!this.dragged&&Math.hypot(p.x-prev.startX,p.y-prev.startY)>5){
       this.dragged=true;this.stage.classList.add("is-dragging");
       try{this.stage.setPointerCapture(e.pointerId)}catch{}
-    }
-    if(this.dragged)this.pan(p.x-prev.x,p.y-prev.y);
+      this.pan(p.x-prev.startX,p.y-prev.startY);
+    }else if(this.dragged)this.pan(p.x-prev.x,p.y-prev.y);
   }
   pointerUp(e){
     if(!this.pointers.has(e.pointerId))return;
@@ -244,117 +231,115 @@ class TimelineCanvas {
     if(actions[e.key]){e.preventDefault();actions[e.key]()}
   }
   schedule(){if(!this.frame)this.frame=requestAnimationFrame(()=>{this.frame=0;this.draw()})}
-  itemsFor(type,level,d){
-    const rs=this.records.filter(r=>r.type===type).sort((a,b)=>this.start(a)-this.start(b)||String(a.name).localeCompare(String(b.name),"es"));
-    const decade=d.w<600?20:10;
-    const bin=level===0?decade:level===1?3:0;
-    if(!bin)return rs.map(r=>({record:r,records:[r],x:this.start(r),end:this.end(r),lane:type}));
-    const groups=new Map();
-    for(const r of rs){const key=Math.floor(this.start(r)/bin)*bin;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r)}
-    return [...groups].map(([start,records])=>{
-      if(records.length===1&&level===1){const r=records[0];return{record:r,records,x:this.start(r),end:this.end(r),lane:type}}
-      const lo=Math.max(start,this.minYear),hi=Math.min(start+bin,this.maxYear);
-      return {cluster:true,records,x:(lo+hi)/2,start:lo,end:hi,lane:type};
-    });
-  }
-  getLayout(d){
-    const level=this.level();
-    const w=level===0?Math.min(158,Math.max(105,d.sx*(d.w<600?20:10)-24)):level===1?188:238;
-    const h=level===0?100:level===1?111:165;
-    const key=[d.w,d.h,this.camera.z.toFixed(5),this.records.length,level].join("/");
-    if(this.layout?.key===key)return this.layout;
-    const bands=[],items=[];
-    let top=0;
-    for(const type of ["persona","institución"]){
-      const typed=this.itemsFor(type,level,d),rows=[];
-      const padTop=46/d.sy;
-      const rowStep=(h+29)/d.sy;
-      for(const item of typed){
-        const left=item.x-w/(2*d.sx),right=Math.max(item.x+w/(2*d.sx),item.end??item.x);
-        let row=rows.findIndex(last=>last+6/d.sx<=left);
-        if(row<0){row=rows.length;rows.push(-Infinity)}
-        rows[row]=right;
-        items.push({...item,y:top+padTop+row*rowStep,w,h,row});
-      }
-      const bandH=Math.max(this.baseHeight/2,(padTop+Math.max(1,rows.length)*rowStep+24/d.sy));
-      bands.push({type,top,bottom:top+bandH,count:typed.reduce((s,i)=>s+i.records.length,0)});
-      top+=bandH;
-    }
-    this.layout={key,level,bands,items,height:Math.max(this.baseHeight,top)};
-    return this.layout;
-  }
   make(tag,cls,str){
     const n=document.createElement(tag);if(cls)n.className=cls;if(str!==undefined)n.textContent=str;return n;
   }
   position(node,{left,top,width,height}){for(const [key,val] of Object.entries({left,top,width,height}))if(Number.isFinite(val))node.style[key]=val+"px";return node}
+  describe(item){
+    if(item.cluster){
+      const count=item.records.length;
+      const representative=item.records.find(r=>r.featured===true)??item.records[0];
+      return {label:"Acercar "+count+" "+(count===1?"registro":"registros")+" de "+item.lane+" de "+Math.floor(item.start)+" a "+(Math.ceil(item.end)-1),
+        title:representative.name+" · "+(count===1?"1 registro":count+" registros")+" · Acercar",
+        activate:()=>this.focusNode(item),representative,count};
+    }
+    const r=item.record,date=this.opts.dateText(r);
+    return {label:"Abrir ficha de "+r.name+", "+date,title:r.name+" · "+date,activate:()=>this.opts.onOpen([r]),date};
+  }
+  identify(el,item){
+    el.dataset.nodeId=item.id;
+    el.dataset.worldX=String(item.x);el.dataset.worldY=String(item.y);
+  }
+  createCard(item,box,level,typeClass,info){
+    const card=this.make("button","scene-card "+typeClass+" level-"+level+(item.cluster?" cluster-card":""));
+    card.type="button";
+    this.position(card,{left:box.left,top:box.top,width:box.width,height:box.height});
+    this.identify(card,item);
+    if(item.cluster){
+      card.append(this.make("div","scene-card-date",Math.floor(item.start)+"–"+(Math.ceil(item.end)-1)));
+      card.append(this.make("div","scene-card-title",info.representative.name),
+        this.make("div","scene-card-sub",info.count===1?"1 registro":info.count+" registros · acercar"),
+        this.make("span","scene-card-action","＋"));
+    }else{
+      const r=item.record;
+      card.append(this.make("div","scene-card-date",info.date),
+        this.make("div","scene-card-title",r.name),
+        this.make("div","scene-card-sub",r.kind||r.activity||r.category||"Registro"));
+      if(level===2)card.append(this.make("p","scene-card-note",r.description||r.notes||"Abrí la ficha para ver más información."),this.make("span","scene-card-open","Ver ficha →"));
+      if(r.certainty==="Inferida")card.classList.add("inferred");
+    }
+    card.setAttribute("aria-label",info.label);card.title=info.title;card.addEventListener("click",info.activate);
+    return card;
+  }
   draw(){
-    const d=this.dimensions();if(!d.w||!d.h)return;
-    const l=this.getLayout(d);this.clamp();
-    const v=this.edges(d),level=l.level;
-    const result=this.make("div","scene-nodes");const background=document.createDocumentFragment();
-    // One adaptive ruler and the grid share the exact same projection.
-    const scale=this.timeScale(d.sx);
-    const ticks=this.timeTicks(v,scale,d);
+    if(!this.stage.clientWidth||!this.stage.clientHeight)return;
+    this.syncViewport();
+    const d=this.dimensions(),v=this.edges(d),level=this.level();
+    const result=this.make("div","scene-nodes"),background=document.createDocumentFragment();
+    // Diagnostic coordinates describe the same camera used by the ruler.
+    Object.assign(this.stage.dataset,{cameraX:String(this.camera.x),cameraY:String(this.camera.y),cameraZoom:String(this.camera.z)});
+    const scale=this.timeScale(d.sx),ticks=this.timeTicks(v,scale,d);
     for(const tick of ticks){
       const line=this.make("div","scene-gridline"+(tick.major?" major":""));
       this.position(line,{left:tick.x,top:0,height:d.h});background.append(line);
     }
-    for(const band of l.bands){
+    const occupied=[];
+    for(const band of this.world.visibleBands){
       const a=this.project(0,band.top,d).y,b=this.project(0,band.bottom,d).y;
-      if(b<this.axisH||a>d.h)continue;
-      const el=this.make("div","scene-band "+(band.type==="persona"?"people":"institutions"));
-      this.position(el,{left:0,top:Math.max(this.axisH,a),width:d.w,height:Math.min(d.h,b)-Math.max(this.axisH,a)});background.append(el);
-      const label=this.make("div","scene-band-label "+(band.type==="persona"?"people":"institutions"));
+      if(b<0||a>d.h)continue;
+      const typeClass=band.type==="persona"?"people":"institutions";
+      const el=this.make("div","scene-band "+typeClass);
+      this.position(el,{left:0,top:Math.max(0,a),width:d.w,height:Math.min(d.h,b)-Math.max(0,a)});background.append(el);
+      const label=this.make("div","scene-band-label "+typeClass);
       label.append(this.make("span","band-dot"),this.make("span","",band.type==="persona"?"Personas":"Instituciones"),this.make("span","band-count",String(band.count)));
-      this.position(label,{left:14,top:Math.max(this.axisH+8,a+9)});result.append(label);
+      const top=Math.max(8,a+9);
+      if(top<d.h-15){this.position(label,{left:14,top});result.append(label);occupied.push({left:14,right:168,top,bottom:top+27});}
     }
-    let visible=0;
-    for(const item of l.items){
-      const anchor=this.project(item.x,item.y,d);
-      const x=anchor.x-item.w/2,y=anchor.y;
-      const projectedEnd=this.project(item.end??item.x,item.y,d).x;
-      if(Math.max(x+item.w,projectedEnd)<-20||x>d.w+20||y+item.h+15<this.axisH||y>d.h+20)continue;
-      const typeClass=item.lane==="persona"?"people":"institutions";
-      const rail=this.make("div","scene-rail "+typeClass+(item.cluster?" cluster":item.record?.certainty==="Inferida"?" inferred":""));
+    const candidates=[];
+    for(const item of this.nodes()){
+      const anchor=this.project(item.x,item.y,d),size=this.cardSize(item,d,level);
+      const box={left:anchor.x-size.w/2,top:anchor.y-size.h-7,width:size.w,height:size.h,
+        right:anchor.x+size.w/2,bottom:anchor.y-7};
       const xa=item.cluster?this.project(item.start,item.y,d).x:anchor.x;
-      const xb=projectedEnd;
-      this.position(rail,{left:Math.min(xa,xb),top:y+item.h+7,width:Math.max(6,Math.abs(xb-xa))});
-      result.append(rail);
-      const pin=this.make("span","scene-pin "+typeClass+(item.cluster?" cluster":item.record?.certainty==="Inferida"?" inferred":""));
-      this.position(pin,{left:anchor.x,top:y+item.h+7});result.append(pin);
-      // The card labels are accessible buttons; more records appear as the camera approaches.
-      const card=this.make("button","scene-card "+typeClass+" level-"+level+(item.cluster?" cluster-card":""));
-      this.position(card,{left:x,top:y,width:item.w,height:item.h});
-      if(item.cluster){
-        const count=item.records.length;
-        card.append(this.make("div","scene-card-date",Math.floor(item.start)+"–"+(Math.ceil(item.end)-1)));
-        // A researcher may designate a visible landmark later. In its absence
-        // the first chronologically listed record is only a representative.
-        const representative=item.records.find(r=>r.featured===true)??item.records[0];
-        const headline=this.make("div","scene-card-title",representative.name);
-        card.append(headline,this.make("div","scene-card-sub",count===1?"1 registro":count+" registros · acercar"),this.make("span","scene-card-action","＋"));
-        card.title=representative.name+" · "+(count===1?"1 registro":count+" registros")+" · Acercar";
-        card.setAttribute("aria-label","Acercar "+count+" "+(count===1?"registro":"registros")+" de "+item.lane+" de "+Math.floor(item.start)+" a "+(Math.ceil(item.end)-1));
-        card.addEventListener("click",()=>this.focusNode(item));
-      }else{
-        const r=item.record;
-        card.append(this.make("div","scene-card-date",this.opts.dateText(r)));
-        card.append(this.make("div","scene-card-title",r.name));
-        card.append(this.make("div","scene-card-sub",r.kind||r.activity||r.category||"Registro"));
-        if(level===2){
-          card.append(this.make("p","scene-card-note",r.description||r.notes||"Abrí la ficha para ver más información."));
-          card.append(this.make("span","scene-card-open","Ver ficha →"));
-        }
-        if(r.certainty==="Inferida")card.classList.add("inferred");
-        card.setAttribute("aria-label","Abrir ficha de "+r.name+", "+this.opts.dateText(r));
-        card.title=r.name+" · "+this.opts.dateText(r);
-        card.addEventListener("click",()=>this.opts.onOpen([r]));
-      }
-      result.append(card);visible++;
+      const xb=this.project(item.end??item.x,item.y,d).x;
+      const railVisible=anchor.y>=-6&&anchor.y<=d.h+6&&Math.max(xa,xb)>=0&&Math.min(xa,xb)<=d.w;
+      const cardVisible=box.left<d.w&&box.right>0&&box.top<d.h&&box.bottom>0;
+      const pinVisible=anchor.x>=0&&anchor.x<=d.w&&anchor.y>=0&&anchor.y<=d.h;
+      if(!railVisible&&!cardVisible&&!pinVisible)continue;
+      candidates.push({item,anchor,box,xa,xb,railVisible,cardVisible,pinVisible});
     }
+    // Do not reflow rows to handle collisions. Keep the original pin in the
+    // exact world location and hide only redundant labels on crowded screens.
+    const intersects=(a,b)=>a.left<b.right+3&&a.right>b.left-3&&a.top<b.bottom+3&&a.bottom>b.top-3;
+    candidates.sort((a,b)=>Number(!!b.item.records.some(r=>r.featured))-Number(!!a.item.records.some(r=>r.featured))||
+      a.item.x-b.item.x||a.item.id.localeCompare(b.item.id));
+    for(const c of candidates){
+      const {item,anchor,box,xa,xb,railVisible,cardVisible,pinVisible}=c;
+      const typeClass=item.lane==="persona"?"people":"institutions",info=this.describe(item);
+      const style=item.cluster?" cluster":item.record?.certainty==="Inferida"?" inferred":"";
+      if(railVisible){
+        const rail=this.make("div","scene-rail "+typeClass+style);
+        this.position(rail,{left:Math.min(xa,xb),top:anchor.y,width:Math.max(6,Math.abs(xb-xa))});
+        result.append(rail);
+      }
+      const showCard=cardVisible&&!occupied.some(other=>intersects(box,other));
+      if(pinVisible){
+        const pin=this.make(showCard?"span":"button","scene-pin "+typeClass+style+(showCard?"":" pin-action"));
+        this.position(pin,{left:anchor.x,top:anchor.y});this.identify(pin,item);
+        if(showCard)pin.setAttribute("aria-hidden","true");
+        else{pin.type="button";pin.title=info.title;pin.setAttribute("aria-label",info.label);pin.addEventListener("click",info.activate)}
+        result.append(pin);
+      }
+      if(showCard){occupied.push(box);result.append(this.createCard(item,box,level,typeClass,info))}
+    }
+    const focused=this.layers.content.contains(document.activeElement)?document.activeElement.dataset.nodeId:null;
     this.layers.background.replaceChildren(background);
     this.layers.content.replaceChildren(result);
-    this.layers.empty.hidden=visible>0;
+    if(focused){
+      const replacement=[...result.querySelectorAll("button[data-node-id]")].find(b=>b.dataset.nodeId===focused);
+      (replacement??this.stage).focus({preventScroll:true});
+    }
+    this.layers.empty.hidden=candidates.length>0;
     this.layers.empty.textContent=this.records.length?"No hay registros en esta región. Arrastrá el lienzo o restablecé la vista.":"No hay registros con fechas que coincidan con los filtros.";
     this.drawRuler(v,scale,ticks,d);
     this.zoneLabel.textContent=this.levelName();
