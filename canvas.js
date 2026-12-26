@@ -445,7 +445,12 @@ class TimelineCanvas {
       if(a>=0)band.style.borderLeft="1px solid "+colors[i%colors.length]+"66";
       const label=this.make("button","historical-label");
       label.type="button";
-      label.textContent=width>=115?r.president+" · "+r.minister+" · "+r.start+" – "+r.end:width>=45?r.minister:"";
+      if(width>=115){
+        for(const [kind,value] of [["president",r.president],["minister",r.minister],["period",r.start+" – "+r.end]]){
+          const line=this.make("span","historical-"+kind);
+          line.textContent=value;label.append(line);
+        }
+      }else if(width>=45){label.textContent=r.minister;}
       label.title=r.president+" | "+r.minister+" | "+r.start+" – "+r.end;
       label.setAttribute("aria-label",label.title);
       label.addEventListener("pointerdown",e=>e.stopPropagation());
