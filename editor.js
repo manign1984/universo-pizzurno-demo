@@ -1,6 +1,6 @@
 "use strict";
 (()=>{
-const $=id=>document.getElementById(id),D=Draft,K=D.types,stage=$("zoomStage"),panel=$("panel"),inspector=$("inspector");
+const $=id=>document.getElementById(id),D=Draft,K=D.types,L=D.limits,stage=$("zoomStage"),panel=$("panel"),inspector=$("inspector");
 const make=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
 const button=(txt,fn,cls)=>{const b=make("button",txt,cls);b.type="button";b.onclick=fn;return b};
 const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
@@ -88,7 +88,10 @@ function library(){
    $("entries").append(b);
  }
 }
-const canvas=new TimelineCanvas(stage,{records:[],onZoom:z=>{$("zoomValue").textContent=Math.round(z*100)+"%";paint()}});
+const canvas=new TimelineCanvas(stage,{records:[],maxZoom:L.maxZoom,panBounds:{top:L.minY,bottom:L.maxY},onZoom:z=>{
+ if(document.activeElement!==$("zoomValue"))$("zoomValue").value=Math.round(z*100);
+ paint();
+}});
 const point=r=>{const a=anchor(r);return a?canvas.project(a.x,a.y):null};
 const place=(el,x,y)=>Object.assign(el.style,{left:x+"px",top:y+"px"});
 const itemScale=r=>D.scaleOf(r,canvas.camera.z);
@@ -132,7 +135,7 @@ function textAppearance(el,r){
 }
 function textPending(){return !!textSession&&(!textSession.original||JSON.stringify(textSession.item)!==JSON.stringify(textSession.original))}
 function hideTextEditor(){
- textSession=null;$("textTools").hidden=true;$("inlineTextBox").hidden=true;$("inlineTextBox").removeAttribute("data-id");
+ textSession=null;$("textTools").hidden=true;$("inlineTextBox").hidden=true;$("textSelection").hidden=true;$("inlineTextBox").removeAttribute("data-id");
  $("textTools").querySelector("details").open=false;
 }
 function syncTextPending(){
@@ -140,7 +143,7 @@ function syncTextPending(){
  $("undo").disabled=cursor===0&&!textPending();$("redo").disabled=cursor===history.length-1||textPending();
 }
 function textDefaults(r){
- return {textFont:r.textFont??"Proyecto",size:r.size,color:tone(r),align:r.align??"Izquierda",lineSpacing:r.lineSpacing??1.25,letterSpacing:r.letterSpacing??0,opacity:r.opacity};
+ return {textFont:r.textFont??"Proyecto",size:r.size,scale:r.scale??100,color:tone(r),align:r.align??"Izquierda",lineSpacing:r.lineSpacing??1.25,letterSpacing:r.letterSpacing??0,opacity:r.opacity};
 }
 function syncTextTools(){
  if(!textSession)return;
@@ -153,13 +156,17 @@ function positionText(reflow=false){
  const r=textSession.item,b=$("inlineTextBox"),t=$("inlineText"),p=point(r),s=itemScale(r);
  if(!p)return;
  place(b,p.x,p.y);b.style.width=r.w+"px";b.style.minHeight=r.h+"px";b.style.transform="translate(-50%,-50%) scale("+s+")";
- b.style.setProperty("--inline-inverse",Math.min(1/s,4));b.style.setProperty("--inline-border",1/s+"px");
+ 
  b.style.opacity=r.opacity/100;
  if(reflow){
    // Measure in unscaled element units; camera movement never recreates the editor.
    textAppearance(t,r);
    t.style.height="0px";t.style.height=Math.max(1,t.scrollHeight)+"px";
  }
+ // Selection and handles stay in screen pixels, independent of the scale of the content.
+ const selection=$("textSelection"),w=b.offsetWidth*s,h=b.offsetHeight*s;
+ Object.assign(selection.style,{left:(p.x-w/2)+"px",top:(p.y-h/2)+"px",width:w+"px",height:h+"px"});
+ selection.hidden=false;
 }
 function applyText(changes){
  if(!textSession)return;
@@ -198,7 +205,7 @@ function startInlineDrag(e,resize){
  const move=ev=>{
    if(ev.pointerId!==e.pointerId||textSession?.item!==r)return;
    if(resize)applyText({w:clamp(Math.round(initial.w+2*(ev.clientX-x)/s),45,700),h:clamp(Math.round(initial.h+2*(ev.clientY-y)/s),24,460)});
-   else applyText({x:clamp(initial.x+(ev.clientX-x)/d.sx,1865,1942.99),y:clamp(initial.y+(ev.clientY-y)/d.sy,0,540)});
+   else applyText({x:clamp(initial.x+(ev.clientX-x)/d.sx,1865,1942.99),y:clamp(initial.y+(ev.clientY-y)/d.sy,L.minY,L.maxY)});
  };
  const end=ev=>{
    if(ev.pointerId!==e.pointerId)return;
@@ -220,7 +227,7 @@ function placeNew(r){
  for(let y=h/2+10;y<=d.h-h/2-5;y+=16){
    for(let x=D.kind(r)?p.x:w/2+10;x<=(D.kind(r)?p.x:d.w-w/2-5);x+=20){
      const q=canvas.unproject(x,y);
-     if(free(x,y)&&q.y>=0&&q.y<=540&&D.onAxis(q.x))choices.push({...q,d:Math.hypot(x-p.x,y-p.y)});
+     if(free(x,y)&&q.y>=L.minY&&q.y<=L.maxY&&D.onAxis(q.x))choices.push({...q,d:Math.hypot(x-p.x,y-p.y)});
    }
  }
  const best=choices.sort((a,b)=>a.d-b.d)[0];return best?{...r,x:best.x,y:best.y}:r;
@@ -255,7 +262,7 @@ function paint(){
  for(const {r,p,w,h,scale,original} of mapped.values()){
    if(textSession?.item.id===r.id)continue;
    // Text may grow beyond its stored minimum height, so don't cull it vertically on that basis.
-   if(!p||p.x < -w/2||p.x>dims.w+w/2||(r.type!=="texto"&&(!original||(original.kind==="image"&&original.size?.w))&&(p.y < -h/2||p.y>dims.h+h/2)))continue;
+   if(!p||(w<.75&&h<.75&&selected!==r.id)||p.x < -w/2||p.x>dims.w+w/2||(r.type!=="texto"&&(!original||(original.kind==="image"&&original.size?.w))&&(p.y < -h/2||p.y>dims.h+h/2)))continue;
    const b=button("",e=>{if(e.detail===0)edit(r)},"item "+r.type+(r.locked?" locked":""));
    place(b,p.x,p.y);b.dataset.id=r.id;b.title=r.title;b.setAttribute("aria-label",K[r.type]+" · "+r.title);b.setAttribute("aria-pressed",String(selected===r.id));
    b.style.setProperty("--tone",tone(r));
@@ -305,6 +312,13 @@ function paint(){
    f.append(b);
  }
  layer.replaceChildren(f);positionText();
+ // The inactive text selection also uses screen-space geometry.
+ const staticBox=$("staticTextSelection"),active=selected&&!textSession?layer.querySelector('.item.texto[data-id="'+selected+'"]'):null;
+ staticBox.hidden=!active;
+ if(active){
+   const b=active.getBoundingClientRect(),a=stage.getBoundingClientRect();
+   Object.assign(staticBox.style,{left:(b.left-a.left)+"px",top:(b.top-a.top)+"px",width:b.width+"px",height:b.height+"px"});
+ }
  if(focused&&!drag&&focused!==textSession?.item.id)(layer.querySelector('[data-id="'+focused+'"]')??stage).focus({preventScroll:true});
 }
 function startDrag(e,r,b){
@@ -333,7 +347,7 @@ function startDrag(e,r,b){
      }else drag.change={w:clamp(Math.round(r.w+2*(ev.clientX-x)/scale),45,700),h:clamp(Math.round(r.h+2*(ev.clientY-y)/scale),24,460)};
      paint();return;
    }
-   drag.change={y:clamp(r.y+(ev.clientY-y)/d.sy,0,540)};
+   drag.change={y:clamp(r.y+(ev.clientY-y)/d.sy,L.minY,L.maxY)};
    if(!D.kind(r))drag.change.x=clamp(r.x+(ev.clientX-x)/d.sx,1865,1942.99);
    paint();
  }
@@ -343,7 +357,7 @@ function startDrag(e,r,b){
    const change=drag.change;drag=null;
    if(ev.type==="pointercancel"){paint();return}
    if(moved){
-     const list=items().map(i=>i.id===r.id?{...i,...change}:group.includes(i.id)?{...i,x:clamp(i.x+change.x-r.x,1865,1942.99),y:clamp(i.y+change.y-r.y,0,540)}:i);
+     const list=items().map(i=>i.id===r.id?{...i,...change}:group.includes(i.id)?{...i,x:clamp(i.x+change.x-r.x,1865,1942.99),y:clamp(i.y+change.y-r.y,L.minY,L.maxY)}:i);
      commit({...doc(),items:list},(resize?"Redimensionar · ":"Mover · ")+r.title,r.id);
      if(!small())edit(find(r.id));
    }
@@ -411,7 +425,8 @@ function remove(r){
 }
 function duplicate(r){
  if(!leave())return;
- const copy={...r,id:D.uid(),title:r.title+" (copia)",locked:false,y:r.y>425?r.y-90:r.y+90};
+ const offset=90/canvas.dimensions().sy;
+ const copy={...r,id:D.uid(),title:r.title+" (copia)",locked:false,y:clamp(r.y+offset>L.maxY?r.y-offset:r.y+offset,L.minY,L.maxY)};
  commit({...doc(),items:[...items(),copy]},"Duplicar · "+r.title,copy.id);edit(copy);
 }
 function changeLayer(r,up){
@@ -557,9 +572,10 @@ function edit(r,focus=false,advanced=false){
  }
  const colorField=input({...r,color:tone(r)},"color","Color","color");
  colorField.dataset.imageField="";
- const styleFields=[colorField,
-   input({...r,scale:r.scale??100},"scale","Escala del objeto (%)","number",[],{min:1,max:200,step:.01}),
-   make("small","100 % = tamaño base en la vista general. Una escala menor permite revelar detalles al acercarte.")];
+ const scaleField=input({...r,scale:r.scale??100},"scale","Escala del objeto (%)","number",[],{min:L.minScale,max:L.maxScale,step:"any"});
+ const styleFields=[colorField,scaleField,
+   button("Ajustar al zoom actual",()=>{if(!r.locked){scaleField.querySelector("input").value=D.fitScale(canvas.camera.z);dirty=true}}),
+   make("small","La escala cambia todo el objeto sin mover su fecha. Ajustá al zoom actual y guardá para verlo a un tamaño cómodo.")];
  if(type!=="vinculo"){
    const heightField=input(r,"h",type==="texto"?"Alto mínimo":"Alto","number",[],{min:24,max:460});
    heightField.dataset.rectField="";
@@ -571,7 +587,7 @@ function edit(r,focus=false,advanced=false){
    }
  }
  if(["forma","marco","vinculo"].includes(type))styleFields.push(input(r,"stroke","Grosor","range",[],{min:1,max:8}));
- if(type==="texto")styleFields.push(input({...r,textFont:r.textFont??"Proyecto"},"textFont","Tipografía","select",Object.keys(D.textFonts)),input(r,"size","Tamaño","number",[],{min:10,max:160}),input(r,"bold","Negrita","checkbox"),input(r,"italic","Cursiva","checkbox"),input(r,"underline","Subrayado","checkbox"),input(r,"strike","Tachado","checkbox"),input(r,"uppercase","Mayúsculas","checkbox"),input(r,"highlight","Resaltado","checkbox"),input({...r,lineSpacing:r.lineSpacing??1.25},"lineSpacing","Interlineado","number",[],{min:1,max:2.5,step:.05}),input({...r,letterSpacing:r.letterSpacing??0},"letterSpacing","Espacio entre letras","number",[],{min:-2,max:12,step:.25}));
+ if(type==="texto")styleFields.push(input({...r,textFont:r.textFont??"Proyecto"},"textFont","Tipografía","select",Object.keys(D.textFonts)),input(r,"size","Tamaño","number",[],{min:L.minTextSize,max:L.maxTextSize,step:.5}),input(r,"bold","Negrita","checkbox"),input(r,"italic","Cursiva","checkbox"),input(r,"underline","Subrayado","checkbox"),input(r,"strike","Tachado","checkbox"),input(r,"uppercase","Mayúsculas","checkbox"),input(r,"highlight","Resaltado","checkbox"),input({...r,lineSpacing:r.lineSpacing??1.25},"lineSpacing","Interlineado","number",[],{min:1,max:2.5,step:.05}),input({...r,letterSpacing:r.letterSpacing??0},"letterSpacing","Espacio entre letras","number",[],{min:-2,max:12,step:.25}));
  if(exists&&!r.locked&&type!=="vinculo")styleFields.push(pair(button("Traer al frente",()=>changeLayer(r,true)),button("Enviar al fondo",()=>changeLayer(r,false))));
  const style=section("Aspecto y capas",...styleFields);style.open=["texto","forma","marco"].includes(type);f.append(style);
  if(["medio","fuente"].includes(type))syncFileControls(f,r);
@@ -636,6 +652,14 @@ document.addEventListener("pointerdown",e=>{
 for(const b of document.querySelectorAll("[data-kind]"))b.onclick=()=>{menu(false);newItem(b.dataset.kind)};
 syncTool();
 $("less").onclick=()=>canvas.zoomBy(1/1.5);$("more").onclick=()=>canvas.zoomBy(1.5);$("general").onclick=()=>canvas.fit();
+$("zoomValue").max=L.maxZoom*100;
+$("zoomValue").onchange=()=>{
+ const raw=Number($("zoomValue").value);
+ canvas.setZoom(raw>0?raw/100:canvas.camera.z);
+ $("zoomValue").value=Math.round(canvas.camera.z*100);
+};
+$("zoomValue").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();e.target.blur();stage.focus({preventScroll:true})}};
+$("zoomValue").onblur=()=>{$("zoomValue").value=Math.round(canvas.camera.z*100)};
 // The editor lives in a stable overlay; neither camera redraws nor formatting
 // clicks recreate the textarea or move its caret.
 for(const name of Object.keys(D.textFonts))$("textFont").add(new Option(name==="Proyecto"?"Del proyecto":name,name));
@@ -646,8 +670,8 @@ for(const el of $("textTools").querySelectorAll("[data-text-key]")){
    if(["number","range"].includes(el.type)){
      if(el.value==="")return;
      const raw=Number(el.value),step=Number(el.step)||1;
-     const value=clamp(Math.round(raw/step)*step,Number(el.min),Number(el.max));
-     if(Number.isFinite(value))applyText({[key]:Number(value.toFixed(2))});
+     const value=clamp(key==="scale"?raw:Math.round(raw/step)*step,Number(el.min),Number(el.max));
+     if(Number.isFinite(value))applyText({[key]:Number(value.toFixed(key==="scale"?6:2))});
    }else applyText({[key]:el.value});
  };
  el.oninput=update;el.onchange=()=>{update();syncTextTools()};
@@ -657,8 +681,10 @@ for(const b of $("textTools").querySelectorAll("[data-text-toggle]")){
  b.onclick=()=>{if(textSession){const key=b.dataset.textToggle;applyText({[key]:!textSession.item[key]});syncTextTools();$("inlineText").focus({preventScroll:true})}};
 }
 for(const [id,delta] of [["textMinus",-1],["textPlus",1]]){
- const b=$(id);b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{if(textSession){applyText({size:clamp(textSession.item.size+delta,10,160)});syncTextTools();$("inlineText").focus({preventScroll:true})}};
+ const b=$(id);b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{if(textSession){applyText({size:clamp(textSession.item.size+delta,L.minTextSize,L.maxTextSize)});syncTextTools();$("inlineText").focus({preventScroll:true})}};
 }
+$("textFitScale").onpointerdown=e=>e.preventDefault();
+$("textFitScale").onclick=()=>{if(textSession){applyText({scale:D.fitScale(canvas.camera.z)});focusItem(textSession.item);syncTextTools();$("inlineText").focus({preventScroll:true})}};
 $("textProperties").onclick=()=>{const r=finishText();if(r)edit(r,false,true)};
 $("textDelete").onclick=()=>{
  if(!textSession)return;
@@ -669,11 +695,12 @@ $("textDone").onclick=()=>{finishText();stage.focus({preventScroll:true})};
 $("textMove").onpointerdown=e=>startInlineDrag(e,false);
 $("textResize").onpointerdown=e=>startInlineDrag(e,true);
 $("inlineTextBox").addEventListener("pointerdown",e=>{if(!spacePan)e.stopPropagation()});
+$("textSelection").addEventListener("pointerdown",e=>{if(!spacePan)e.stopPropagation()});
 stage.addEventListener("pointerdown",e=>{
- if(textSession&&!e.target.closest("#inlineTextBox,#objects button")&&!spacePan)finishText();
+ if(textSession&&!e.target.closest("#inlineTextBox,#textSelection,#objects button")&&!spacePan)finishText();
 },true);
 stage.addEventListener("dblclick",e=>{
- e.stopImmediatePropagation();if(e.target.closest("button,#inlineTextBox"))return;
+ e.stopImmediatePropagation();if(e.target.closest("button,#inlineTextBox,#textSelection"))return;
  const p=canvas.local(e);newItem("texto",canvas.unproject(p.x,p.y));
 },true);
 stage.addEventListener("keydown",e=>{if(e.target.closest("#inlineTextBox textarea")||e.target!==stage&&[" ","Enter"].includes(e.key))e.stopImmediatePropagation()},true);

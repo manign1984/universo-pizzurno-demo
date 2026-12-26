@@ -32,17 +32,24 @@ assert.equal(D.scaleOf(legacy,1),1);assert.equal(D.scaleOf(legacy,24),24);
 const detail={...D.create("medio",1900,100,8),title:"TEST"};
 assert.equal(detail.scale,12.5);assert.equal(D.scaleOf(detail,1),.125);
 assert.equal(D.scaleOf(detail,8),1);assert.equal(D.scaleOf(detail,16),2);
-for(const z of [1,1.5,3,7.27,24]){
+for(const z of [1,1.5,3,7.27,24,80,240,1200,4096]){
  const r={...D.create("texto",1900,100,z),title:"TEST"};
  assert.ok(Math.abs(D.scaleOf(r,z)-1)<.0015);
 }
 const scaled={...D.blank(),items:[legacy,detail]};
 assert.deepEqual(D.read(JSON.stringify(D.bundle(scaled,{}))).doc,scaled);
-for(const scale of [0,-1,201,"50",NaN])
+for(const scale of [0,-1,.009,201,"50",NaN])
  assert.throws(()=>D.validate({...scaled,items:[{...detail,scale}]},{}));
 const styled={...D.create("texto",1900,100),title:"Renglón 1\nRenglón 2",textFont:"Georgia",size:82,lineSpacing:1.5,letterSpacing:.5,underline:true,strike:false,uppercase:true};
 const styledDoc={...D.blank(),items:[styled]};
 assert.deepEqual(D.read(JSON.stringify(D.bundle(styledDoc,{}))).doc,styledDoc);
 for(const change of [{textFont:"invalid"},{lineSpacing:3},{letterSpacing:90},{underline:"sí"},{size:161}])
  assert.throws(()=>D.validate({...styledDoc,items:[{...styled,...change}]},{}));
+const micro={...D.create("texto",1900.057,-2000,D.limits.maxZoom),title:"Detalle",size:1.5};
+assert.ok(Math.abs(D.scaleOf(micro,D.limits.maxZoom)-1)<.00001);
+assert.equal(micro.y,-2000);
+const microDoc={...D.blank(),items:[micro,{...D.create("medio",1900.057,2800,1000),title:"Archivo",scale:.01}]};
+assert.deepEqual(D.read(JSON.stringify(D.bundle(microDoc,{}))).doc,microDoc);
+assert.throws(()=>D.validate({...microDoc,items:[{...micro,y:D.limits.maxY+1}]},{}));
+assert.throws(()=>D.validate({...microDoc,items:[{...micro,size:.5}]},{}));
 console.log("OK: fechas, archivos, vínculos, escalas de objetos, compatibilidad y restauración de la copia local.");

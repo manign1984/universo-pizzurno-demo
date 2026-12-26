@@ -255,3 +255,8 @@ body{height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidd
 }
 .toolbar .edit-link{background:#08777a;border:1px solid #09696a;color:white;text-decoration:none;display:inline-flex;align-items:center;gap:5px;padding-inline:13px}
 .toolbar .edit-link:hover{background:#095b5f}
+
+/* Day subdivisions share the same calendar projection as every object. */
+.ruler-day,.ruler-day-context{position:absolute;transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums;color:#111;line-height:1}
+.ruler-day{top:17px;font-size:11px;font-weight:500}
+.ruler-day-context{top:30px;font-size:10px;font-weight:750}

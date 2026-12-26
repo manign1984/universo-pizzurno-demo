@@ -5,8 +5,10 @@
    when fitting the current scene to the viewport. No DOM, layout or data
    dependencies; relative-to-camera arithmetic also keeps subpixel precision. */
 class TimelineCamera {
-  constructor(bounds,{width=1,height=1,minZoom=1,maxZoom=24}={}){
+  constructor(bounds,{width=1,height=1,minZoom=1,maxZoom=24,panBounds=bounds}={}){
     this.bounds=Object.freeze({...bounds});
+    // A larger traversable canvas need not change the original projection or overview.
+    this.panBounds=Object.freeze({...panBounds});
     this.minZoom=minZoom;this.maxZoom=maxZoom;
     this.viewport={w:Math.max(1,width),h:Math.max(1,height)};
     this.pose=this.fitPose();
@@ -37,7 +39,7 @@ class TimelineCamera {
     return {left:a.x,right:b.x,top:a.y,bottom:b.y};
   }
   constrain(pose){
-    const z=this.clampZoom(pose.z),d=this.metrics(z),b=this.bounds;
+    const z=this.clampZoom(pose.z),d=this.metrics(z),b=this.panBounds;
     const hx=d.w/(2*d.sx),hy=d.h/(2*d.sy);
     const px=Math.min(10,(d.pad+125)/d.sx);
     const py=Math.min(32,Math.max(8,190/d.sy));

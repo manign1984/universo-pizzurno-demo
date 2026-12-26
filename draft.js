@@ -3,6 +3,7 @@ const Draft=(()=>{
  const types={persona:"Persona",institucion:"Institución",suceso:"Acontecimiento",fuente:"Fuente",vinculo:"Vínculo",texto:"Texto",forma:"Forma",marco:"Marco",medio:"Medios",nota:"Nota"};
  const dated=["persona","institucion","suceso","fuente","vinculo"];
  const theme={persona:"#08777a",institucion:"#a76418",suceso:"#65529a",fuente:"#576f87",vinculo:"#49677b",texto:"#173541",forma:"#4b8e92",marco:"#567289",medio:"#506577",nota:"#92651e",paper:"#ffffff"};
+ const limits=Object.freeze({maxZoom:4096,minScale:.01,maxScale:200,minTextSize:1,maxTextSize:160,minY:-2430,maxY:2970});
  const textFonts=Object.freeze({Proyecto:"",Arial:"Arial,sans-serif",Georgia:"Georgia,serif","Times New Roman":"Times New Roman,serif",Verdana:"Verdana,sans-serif","Trebuchet MS":"Trebuchet MS,sans-serif","Courier New":"Courier New,monospace",Monoespaciada:"monospace"});
  const uid=()=>crypto.randomUUID();
  const blank=()=>({items:[],colors:{...theme},font:"Sistema"});
@@ -23,6 +24,7 @@ const Draft=(()=>{
  // A new element has practical screen dimensions at its creation zoom.
  // Older drafts had no scale field; retain their original overview dimensions.
  const scaleOf=(r,z=1)=>(r.scale??100)*z/100;
+ const fitScale=z=>Math.max(limits.minScale,Math.min(limits.maxScale,Number((100/Math.max(1,Math.min(limits.maxZoom,z))).toFixed(6))));
  const assetOK=x=>typeof x==="string"&&/^data:(image\/(png|jpeg|webp)|application\/pdf);base64,[a-zA-Z0-9+/]+=*$/.test(x);
  const color=x=>/^#[0-9A-Fa-f]{6}$/.test(x);
  function validate(doc,files){
@@ -35,13 +37,13 @@ const Draft=(()=>{
      for(const k of ["title","start","end","url","body","notes","reference","source","media","file","from","to","shape","align","relation","page","certainty","caption","meta"])if(k in r&&typeof r[k]!=="string")fail("Revisá el campo "+k);
      if(r.url&&!/^https?:\/\/[^\s]+$/i.test(r.url))fail("El enlace debe comenzar con https:// o http://");
      if(r.color&&!color(r.color))fail("Color inválido.");
-     for(const [key,min,max] of [["x",1865,1943],["y",0,540],["w",45,700],["h",24,460],["size",10,r.type==="texto"?160:50],["opacity",10,100],["stroke",1,8],["crop",100,400],["cropX",0,100],["cropY",0,100]])if(!Number.isFinite(r[key])||r[key]<min||r[key]>max)fail("Valor fuera de rango en "+key);
+     for(const [key,min,max] of [["x",1865,1943],["y",limits.minY,limits.maxY],["w",45,700],["h",24,460],["size",r.type==="texto"?limits.minTextSize:10,r.type==="texto"?limits.maxTextSize:50],["opacity",10,100],["stroke",1,8],["crop",100,400],["cropX",0,100],["cropY",0,100]])if(!Number.isFinite(r[key])||r[key]<min||r[key]>max)fail("Valor fuera de rango en "+key);
      if(r.type==="texto"){
        if("textFont" in r&&!Object.hasOwn(textFonts,r.textFont))fail("Tipografía inválida.");
        for(const [key,min,max] of [["lineSpacing",1,2.5],["letterSpacing",-2,12]])if(key in r&&(!Number.isFinite(r[key])||r[key]<min||r[key]>max))fail("Espaciado fuera de rango.");
        for(const key of ["underline","strike","uppercase"])if(key in r&&typeof r[key]!=="boolean")fail("Formato de texto inválido.");
      }
-     if("scale" in r&&(!Number.isFinite(r.scale)||r.scale<1||r.scale>200))fail("Escala del objeto fuera de rango (1–200 %).");
+     if("scale" in r&&(!Number.isFinite(r.scale)||r.scale<limits.minScale||r.scale>limits.maxScale))fail("Escala del objeto fuera de rango (0,01–200 %).");
      const a=date(r.start),b=date(r.end);if(a&&b&&a.lo>b.hi)fail("El final es anterior al inicio.");
      if(r.file&&(!/^[a-f0-9-]{36}$/.test(r.file)||!assetOK(files[r.file])))fail("Falta un archivo o su formato no es compatible.");
      ids.set(r.id,r);
@@ -59,7 +61,7 @@ const Draft=(()=>{
  function create(type,x,y,zoom=1){
    const width={forma:128,marco:360,medio:200,texto:235,nota:192};
    const height={forma:84,marco:205,medio:135,texto:62,nota:105};
-   return {id:uid(),type,title:"",scale:Math.round(10000/Math.max(1,Math.min(24,zoom)))/100,x:Math.max(1865,Math.min(1942.99,x)),y:Math.max(0,Math.min(540,y)),w:width[type]||184,h:height[type]||89,size:type==="texto"?22:14,opacity:100,stroke:2,crop:100,cropX:50,cropY:50,shape:"Rectángulo",align:"Izquierda",from:"ego",to:"",start:"",end:"",certainty:"Por revisar",source:"",media:"",file:"",locked:false};
+   return {id:uid(),type,title:"",scale:fitScale(zoom),x:Math.max(1865,Math.min(1942.99,x)),y:Math.max(limits.minY,Math.min(limits.maxY,y)),w:width[type]||184,h:height[type]||89,size:type==="texto"?22:14,opacity:100,stroke:2,crop:100,cropX:50,cropY:50,shape:"Rectángulo",align:"Izquierda",from:"ego",to:"",start:"",end:"",certainty:"Por revisar",source:"",media:"",file:"",locked:false};
  }
  function bundle(doc,files){
    const selected={};
@@ -71,6 +73,6 @@ const Draft=(()=>{
    if(data?.format!=="universo-pizzurno/1"||!data.files||typeof data.files!=="object")fail("La copia no es de Universo Pizzurno.");
    return bundle(validate(data.doc,data.files),data.files);
  }
- return {types,theme,blank,create,validate,read,bundle,uid,kind,date,at,onAxis,scaleOf,textFonts};
+ return {types,theme,blank,create,validate,read,bundle,uid,kind,date,at,onAxis,scaleOf,fitScale,limits,textFonts};
 })();
 if(typeof module!=="undefined")module.exports=Draft;

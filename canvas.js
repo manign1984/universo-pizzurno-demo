@@ -10,14 +10,15 @@ class TimelineCanvas {
     this.minYear = options.minYear ?? 1865;
     this.maxYear = options.maxYear ?? 1943;
     this.axisH = 0;
-    this.maxZoom = 24;
+    this.maxZoom = options.maxZoom ?? 24;
     this.grid={enabled:false,months:12,vertical:50,weight:1};
     this.monthNames = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
     this.world = new window.TimelineWorld(options.records??[],{
       minYear:this.minYear,maxYear:this.maxYear,positions:options.positions??{}
     });
     this.engine = new window.TimelineCamera(this.world.bounds,{
-      width:stage.clientWidth,height:stage.clientHeight,maxZoom:this.maxZoom
+      width:stage.clientWidth,height:stage.clientHeight,maxZoom:this.maxZoom,
+      panBounds:{...this.world.bounds,...options.panBounds}
     });
     this.records = [];
     this.period = "all";
@@ -461,7 +462,13 @@ class TimelineCanvas {
     root.append(axis);
     const axisLabel=this.make("span","ego-axis-title","Pizzurno · edad (años)");
     this.position(axisLabel,{left:Math.max(5,left+4),top:y+10});
-    if(right-left>135&&y+28<d.h)root.append(axisLabel);
+    if(right-left>135&&y+28<d.h){
+      if(d.sx>d.w*1.2){
+        const age=bio.ageAt(this.camera.x);
+        if(age!==null)axisLabel.textContent="Pizzurno · "+age+" años"+(v.left<bio.birthday(age)||v.right>=bio.birthday(age+1)?" en el centro de la vista":"");
+      }
+      root.append(axisLabel);
+    }
     const marks=bio.ticks(v.left,v.right,d.sx);
     const deathVisible=deathX>=0&&deathX<=d.w;
     const birthVisible=birthX>=0&&birthX<=d.w;
@@ -491,6 +498,11 @@ class TimelineCanvas {
   timeScale(pxPerYear){
     // Choose spacing by screen pixels, not by arbitrary zoom percentages.
     // Monthly subdivisions start when individual marks are distinguishable.
+    if(pxPerYear/372>=8){
+      const daySpacing=pxPerYear/372;
+      const labelDays=[1,2,5,10].find(n=>n*daySpacing>=28)??10;
+      return {days:true,months:true,tickMonths:1,labelMonths:1,labelDays};
+    }
     if(pxPerYear>=84){
       const monthSpacing=pxPerYear/12;
       const labelEvery=[1,2,3,6,12].find(n=>n*monthSpacing>=31)??12;
@@ -502,6 +514,18 @@ class TimelineCanvas {
   }
   timeTicks(v,scale,d){
     // Integer month indices prevent accumulated fractional-year rounding.
+    if(scale.days){
+      const ticks=[];
+      for(const month of this.visibleMonths(v,d)){
+        const {year,m}=month,count=new Date(Date.UTC(year,m+1,0)).getUTCDate();
+        for(let day=1;day<=count;day++){
+          const x=this.project(window.PizzurnoBiography.coordinate(year,m+1,day),0,d).x;
+          if(x<-.1||x>d.w+.1)continue;
+          ticks.push({x,year,m,day,major:day===1,dayLabel:day===1||(day-1)%scale.labelDays===0});
+        }
+      }
+      return ticks;
+    }
     const step=scale.tickMonths;
     const first=Math.ceil(Math.max(this.minYear*12,v.left*12-1e-7)/step)*step;
     const last=Math.min(this.maxYear*12-1,v.right*12+1e-7);
@@ -517,12 +541,27 @@ class TimelineCanvas {
     }
     return ticks;
   }
+  visibleMonths(v,d){
+    const first=Math.max(this.minYear*12,Math.floor(v.left*12+1e-7));
+    const last=Math.min(this.maxYear*12-1,Math.floor(v.right*12+1e-7));
+    const months=[];
+    for(let index=first;index<=last;index++){
+      const x=this.project(index/12,0,d).x,end=this.project((index+1)/12,0,d).x;
+      months.push({year:Math.floor(index/12),m:index%12,left:Math.max(0,x),right:Math.min(d.w,end)});
+    }
+    return months;
+  }
   drawRuler(v,scale,ticks,d){
     const f=document.createDocumentFragment(),marks=document.createDocumentFragment();
     this.map.classList.toggle("monthly-scale",scale.months);
+    this.map.classList.toggle("daily-scale",!!scale.days);
     for(const tick of ticks){
       const mark=this.make("span","ruler-mark"+(tick.major?" major":""));
       this.position(mark,{left:tick.x});f.append(mark);
+      if(tick.dayLabel&&tick.x>=9&&tick.x<=d.w-9){
+        const label=this.make("span","ruler-day",String(tick.day));
+        this.position(label,{left:tick.x});f.append(label);
+      }
       if(tick.yearLabel&&tick.x>=17&&tick.x<=d.w-17){
         const label=this.make("span","ruler-year",String(tick.year));
         this.position(label,{left:tick.x});f.append(label);
@@ -530,6 +569,13 @@ class TimelineCanvas {
       if(tick.monthLabel&&tick.x>=13&&tick.x<=d.w-13){
         const label=this.make("span","ruler-month",this.monthNames[tick.m]);
         this.position(label,{left:tick.x});f.append(label);
+      }
+    }
+    if(scale.days){
+      for(const month of this.visibleMonths(v,d)){
+        if(month.right-month.left<62)continue;
+        const label=this.make("span","ruler-day-context",this.monthNames[month.m]+" "+month.year);
+        this.position(label,{left:(month.left+month.right)/2});f.append(label);
       }
     }
     // Data marks follow the same coordinate system. Group by screen pixels
@@ -554,7 +600,14 @@ class TimelineCanvas {
     const first=Math.max(this.minYear*12,Math.floor(lo*12+1e-7));
     const last=Math.min(this.maxYear*12-1,Math.max(first,Math.ceil(hi*12-1e-7)-1));
     const dateString=n=>this.monthNames[n%12]+" "+Math.floor(n/12);
-    const range=scale.months?dateString(first)+" – "+dateString(last):Math.floor(first/12)+"–"+Math.floor(last/12);
+    const dayString=x=>{
+      x=Math.max(this.minYear,Math.min(this.maxYear-1e-10,x));
+      const year=Math.floor(x),monthFrac=(x-year)*12,index=Math.min(11,Math.floor(monthFrac+1e-8));
+      const count=new Date(Date.UTC(year,index+1,0)).getUTCDate();
+      const day=Math.max(1,Math.min(count,Math.floor((monthFrac-index)*count+1e-7)+1));
+      return day+" "+this.monthNames[index]+" "+year;
+    };
+    const range=scale.days?dayString(lo)+" – "+dayString(hi):scale.months?dateString(first)+" – "+dateString(last):Math.floor(first/12)+"–"+Math.floor(last/12);
     this.map.setAttribute("aria-valuetext",range);
     this.map.setAttribute("aria-valuenow",String(Math.max(this.minYear,Math.min(this.maxYear-1,Math.floor(this.camera.x)))));
   }

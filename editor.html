@@ -5,8 +5,8 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Editor local · Universo Pizzurno</title>
-<link rel="stylesheet" href="styles.css?v=0.5.5">
-<link rel="stylesheet" href="editor.css?v=0.5.5">
+<link rel="stylesheet" href="styles.css?v=0.5.6">
+<link rel="stylesheet" href="editor.css?v=0.5.6">
 </head>
 <body id="work">
 <header class="ed-head">
@@ -36,13 +36,14 @@
 <button data-kind="nota">Nota</button>
 <div id="kinds" hidden><button data-kind="persona">Persona</button><button data-kind="institucion">Institución</button><button data-kind="suceso">Acontecimiento</button></div>
 <div class="editor-zoom" role="group" aria-label="Controles de zoom">
-<button id="less" aria-label="Alejar">−</button><output id="zoomValue" aria-label="Nivel de zoom">100%</output><button id="more" aria-label="Acercar">+</button><button id="general">Vista general</button>
+<button id="less" aria-label="Alejar">−</button><label class="zoom-percentage" title="Escribí un porcentaje y presioná Enter"><input id="zoomValue" type="number" min="100" max="409600" step="any" value="100" aria-label="Nivel de zoom (%)"> %</label><button id="more" aria-label="Acercar">+</button><button id="general">Vista general</button>
 </div>
 <span id="sceneZone" hidden></span><span id="sceneLevel" hidden></span><span id="sceneInstructions" hidden></span>
 </nav>
 <div id="textTools" class="text-tools" role="toolbar" aria-label="Personalizar texto" hidden>
   <div class="text-tool-group"><label for="textFont">Fuente</label><select id="textFont" data-text-key="textFont" aria-label="Tipografía"></select>
-  <label for="textSize">Tamaño</label><button type="button" id="textMinus" aria-label="Reducir tamaño de texto" title="Reducir tamaño">−</button><input type="number" id="textSize" data-text-key="size" min="10" max="160" step="1" aria-label="Tamaño de texto"><button type="button" id="textPlus" aria-label="Aumentar tamaño de texto" title="Aumentar tamaño">+</button></div>
+  <label for="textSize">Tamaño</label><button type="button" id="textMinus" aria-label="Reducir tamaño de texto" title="Reducir tamaño">−</button><input type="number" id="textSize" data-text-key="size" min="1" max="160" step=".5" aria-label="Tamaño de texto"><button type="button" id="textPlus" aria-label="Aumentar tamaño de texto" title="Aumentar tamaño">+</button></div>
+  <div class="text-tool-group"><label for="textScale">Escala %</label><input type="number" id="textScale" data-text-key="scale" min=".01" max="200" step="any" aria-label="Escala del objeto (%)" title="Tamaño en el lienzo independiente del zoom"><button type="button" id="textFitScale" title="Ajustar la caja al tamaño de trabajo del zoom actual">Ajustar al zoom</button></div>
   <div class="text-tool-group"><label for="textColor">Color</label><input type="color" id="textColor" data-text-key="color" aria-label="Color de texto">
   <button type="button" data-text-toggle="bold" aria-label="Negrita" title="Negrita" class="text-bold">N</button><button type="button" data-text-toggle="italic" aria-label="Cursiva" title="Cursiva" class="text-italic">C</button>
   <button type="button" data-text-toggle="underline" aria-label="Subrayado" title="Subrayado" class="text-underline">S</button><button type="button" data-text-toggle="strike" aria-label="Tachado" title="Tachado" class="text-strike">T</button>
@@ -60,6 +61,9 @@
   <div id="objects"></div>
   <div id="inlineTextBox" class="inline-text-box" hidden>
     <textarea id="inlineText" rows="1" aria-label="Editar texto en el lienzo" placeholder="Escribí aquí…" spellcheck="true"></textarea>
+  </div>
+  <div id="staticTextSelection" class="text-selection" hidden></div>
+  <div id="textSelection" class="text-selection" hidden>
     <button type="button" id="textMove" class="inline-handle" title="Arrastrá para mover la caja" aria-label="Mover caja de texto">✥</button>
     <button type="button" id="textResize" class="inline-handle" title="Arrastrá para redimensionar la caja" aria-label="Redimensionar caja de texto">◢</button>
   </div>
@@ -76,7 +80,7 @@
 </main>
 <dialog id="viewer"><div class="panelhead"><h2 id="viewerTitle"></h2><button id="dismiss" aria-label="Cerrar visor">×</button></div><div id="viewContent"></div></dialog>
 <div id="alert" role="alert" hidden></div>
-<script src="world.js?v=0.4.4"></script><script src="camera.js?v=0.4.4"></script>
-<script src="biography.js?v=0.4.4"></script><script src="canvas.js?v=0.5.4"></script>
-<script src="draft.js?v=0.5.5"></script><script src="editor.js?v=0.5.5"></script>
+<script src="world.js?v=0.4.4"></script><script src="camera.js?v=0.5.6"></script>
+<script src="biography.js?v=0.4.4"></script><script src="canvas.js?v=0.5.6"></script>
+<script src="draft.js?v=0.5.6"></script><script src="editor.js?v=0.5.6"></script>
 </body></html>
