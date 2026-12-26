@@ -38,7 +38,7 @@
 #work .item.locked{cursor:pointer}
 #work .item.texto{background:transparent;box-shadow:none;border:1px dashed transparent;padding:4px}
 /* Free text is not a preview card: respect every line and expand around the text. */
-#work .item.texto strong{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-wrap;overflow-wrap:anywhere;flex-shrink:0;min-width:0}
+#work .item.texto strong{position:absolute;left:0;top:0;display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-wrap;overflow-wrap:anywhere;flex-shrink:0;min-width:0}
 #work .item.texto:hover{border-color:#96b6bd}
 #work .item.nota{background:#fff5d3;border:1px solid #ead697}
 #work .item.marco{background:transparent;border-style:dashed;box-shadow:none;justify-content:flex-start;pointer-events:none;padding:0}
@@ -129,7 +129,10 @@
 #work .text-selection{position:absolute;z-index:5;border:1.5px solid #0d8b90;pointer-events:none;background:transparent}
 #work .item.texto[aria-pressed=true]{outline:none}
 #work .item.texto:hover{border-color:transparent}
-#work #inlineTextBox textarea{font:inherit;color:inherit;letter-spacing:inherit;text-align:inherit;text-decoration:inherit;text-transform:inherit;line-height:inherit;display:block;width:100%;min-height:0;max-height:none;padding:0;margin:0;border:0;border-radius:0;outline:none!important;box-shadow:none;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;background:transparent;user-select:text;cursor:text;touch-action:auto}
+/* The reference-size glyphs are transformed, not shrunk with CSS font-size.
+   This also keeps native caret, selection, wrapping and multiline layout. */
+#work .text-layout{position:relative;width:100%;min-width:0;flex-shrink:0;overflow:clip}
+#work #inlineTextBox textarea{position:absolute;left:0;top:0;font:inherit;color:inherit;letter-spacing:inherit;text-align:inherit;text-decoration:inherit;text-transform:inherit;line-height:inherit;display:block;width:100%;min-height:0;max-height:none;padding:0;margin:0;border:0;border-radius:0;outline:none!important;box-shadow:none;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;background:transparent;user-select:text;cursor:text;touch-action:auto}
 #work .text-selection .inline-handle{position:absolute;display:flex;align-items:center;justify-content:center;width:22px;height:22px;min-width:0;min-height:0;padding:0;font-size:14px;border:1px solid #0d8b90;color:#087577;background:#fff;border-radius:4px;box-shadow:0 1px 4px #19344318;pointer-events:auto;touch-action:none}
 #work #textMove{left:50%;top:100%;transform-origin:top center;transform:translateX(-50%);cursor:move}
 #work #textResize{left:100%;top:100%;transform-origin:top left;cursor:nwse-resize}

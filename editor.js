@@ -126,12 +126,24 @@ function extent(r,z=canvas.camera.z){
 }
 const font=()=>({"Serif":"Georgia,serif","Monoespaciada":"monospace"}[doc().font]||"inherit");
 function textAppearance(el,r){
+ const m=D.textRenderMetrics(r);
+ el.dataset.textFactor=String(m.factor);
  Object.assign(el.style,{
-   fontFamily:D.textFonts[r.textFont]||font(),fontSize:r.size+"px",fontWeight:r.bold?"750":"450",fontStyle:r.italic?"italic":"normal",
+   fontFamily:D.textFonts[r.textFont]||font(),fontSize:m.reference+"px",fontWeight:r.bold?"750":"450",fontStyle:r.italic?"italic":"normal",
    textDecoration:[r.underline?"underline":"",r.strike?"line-through":""].filter(Boolean).join(" ")||"none",textTransform:r.uppercase?"uppercase":"none",
-   textAlign:({Centro:"center",Derecha:"right"}[r.align]||"left"),letterSpacing:(r.letterSpacing??0)+"px",lineHeight:String(r.lineSpacing??1.25),
-   color:tone(r),background:r.highlight?"#ffe8a2":"transparent"
+   textAlign:({Centro:"center",Derecha:"right"}[r.align]||"left"),letterSpacing:m.letterSpacing+"px",lineHeight:String(r.lineSpacing??1.25),
+   color:tone(r),background:r.highlight?"#ffe8a2":"transparent",
+   width:m.widthPercent+"%",transform:"scale("+m.factor+")",transformOrigin:"top left"
  });
+}
+function measureTextLayout(el){
+ const factor=Number(el.dataset.textFactor);
+ if(el.tagName==="TEXTAREA"){
+   el.style.height="0px";
+   const h=Math.max(1,el.scrollHeight);
+   el.style.height=h+"px";
+   el.parentElement.style.height=h*factor+"px";
+ }else el.parentElement.style.height=el.offsetHeight*factor+"px";
 }
 function textPending(){return !!textSession&&(!textSession.original||JSON.stringify(textSession.item)!==JSON.stringify(textSession.original))}
 function hideTextEditor(){
@@ -161,7 +173,7 @@ function positionText(reflow=false){
  if(reflow){
    // Measure in unscaled element units; camera movement never recreates the editor.
    textAppearance(t,r);
-   t.style.height="0px";t.style.height=Math.max(1,t.scrollHeight)+"px";
+   measureTextLayout(t);
  }
  // Selection and handles stay in screen pixels, independent of the scale of the content.
  const selection=$("textSelection"),w=b.offsetWidth*s,h=b.offsetHeight*s;
@@ -235,7 +247,7 @@ function placeNew(r){
 function paint(){
  if(!ready)return;
  const focused=document.activeElement?.dataset?.id;
- const layer=$("objects"),dims=canvas.dimensions(),f=document.createDocumentFragment(),nodes=items().map(r=>textSession?.item.id===r.id?textSession.item:drag?.id===r.id?{...r,...drag.change}:r);
+ const layer=$("objects"),dims=canvas.dimensions(),f=document.createDocumentFragment(),textLayouts=[],nodes=items().map(r=>textSession?.item.id===r.id?textSession.item:drag?.id===r.id?{...r,...drag.change}:r);
  if(textSession&&!textSession.original)nodes.push(textSession.item);
  const mapped=new Map(nodes.filter(r=>r.type!=="vinculo").map(r=>[r.id,{r,p:point(r),...extent(r)}]));
  const centerY=canvas.project(0,270).y;
@@ -300,8 +312,10 @@ function paint(){
      b.append(make("small",original.kind==="pdf"?"PDF · Ver original":"Imagen no disponible"),make("strong",r.title));
    }else{
      if(img){const i=make("img");i.src=img;i.alt="";i.style.cssText="width:34px;height:34px;object-fit:contain;border-radius:0;align-self:flex-end;position:absolute;right:6px;top:6px";b.style.paddingRight="46px";b.append(i)}
-     const t=make("strong",r.type==="texto"&&selected===r.id&&currentForm?.elements.title?currentForm.elements.title.value:r.title);if(!b.classList.contains("free-line"))b.append(t);
-     if(r.type==="texto")textAppearance(t,r);
+     const t=make("strong",r.type==="texto"&&selected===r.id&&currentForm?.elements.title?currentForm.elements.title.value:r.title);if(r.type==="texto"){
+       const layout=make("div",null,"text-layout");
+       textAppearance(t,r);layout.append(t);b.append(layout);textLayouts.push(t);
+     }else if(!b.classList.contains("free-line"))b.append(t);
      if(r.type==="nota"&&r.body)b.append(make("span",r.body));
      if(D.kind(r))b.append(make("small",r.relation||r.meta||r.certainty));
    }
@@ -311,7 +325,12 @@ function paint(){
    b.onpointerdown=e=>startDrag(e,r,b);b.oncontextmenu=e=>{e.preventDefault();edit(r)};
    f.append(b);
  }
- layer.replaceChildren(f);positionText();
+ layer.replaceChildren(f);
+ // Read the untransformed text heights together; reserve exactly the scaled
+ // height in each box so multiline wrapping matches the live editor.
+ const heights=textLayouts.map(t=>t.offsetHeight*Number(t.dataset.textFactor));
+ textLayouts.forEach((t,i)=>{t.parentElement.style.height=heights[i]+"px"});
+ positionText();
  // The inactive text selection also uses screen-space geometry.
  const staticBox=$("staticTextSelection"),active=selected&&!textSession?layer.querySelector('.item.texto[data-id="'+selected+'"]'):null;
  staticBox.hidden=!active;
@@ -596,7 +615,7 @@ function edit(r,focus=false,advanced=false){
  if(!exists)f.elements.title.focus();
  if(r.type==="texto")f.elements.title.oninput=()=>{
    const preview=$("objects").querySelector('[data-id="'+r.id+'"] strong');
-   if(preview)preview.textContent=f.elements.title.value;
+   if(preview){preview.textContent=f.elements.title.value;measureTextLayout(preview);canvas.schedule()}
  };
  if(focus)focusItem(r,true);refresh();
 }
@@ -694,7 +713,12 @@ $("textDelete").onclick=()=>{
 $("textDone").onclick=()=>{finishText();stage.focus({preventScroll:true})};
 $("textMove").onpointerdown=e=>startInlineDrag(e,false);
 $("textResize").onpointerdown=e=>startInlineDrag(e,true);
-$("inlineTextBox").addEventListener("pointerdown",e=>{if(!spacePan)e.stopPropagation()});
+$("inlineTextBox").addEventListener("pointerdown",e=>{
+ if(!spacePan){
+   e.stopPropagation();
+   if(e.target!==$("inlineText"))$("inlineText").focus({preventScroll:true});
+ }
+});
 $("textSelection").addEventListener("pointerdown",e=>{if(!spacePan)e.stopPropagation()});
 stage.addEventListener("pointerdown",e=>{
  if(textSession&&!e.target.closest("#inlineTextBox,#textSelection,#objects button")&&!spacePan)finishText();

@@ -25,6 +25,12 @@ const Draft=(()=>{
  // Older drafts had no scale field; retain their original overview dimensions.
  const scaleOf=(r,z=1)=>(r.scale??100)*z/100;
  const fitScale=z=>Math.max(limits.minScale,Math.min(limits.maxScale,Number((100/Math.max(1,Math.min(limits.maxZoom,z))).toFixed(6))));
+ // Render at a sufficiently large reference font, then geometrically scale
+ // the glyphs. A browser's minimum CSS font size must not change world units.
+ const textRenderMetrics=r=>{
+   const reference=Math.max(64,r.size),factor=r.size/reference;
+   return {reference,factor,widthPercent:100/factor,letterSpacing:(r.letterSpacing??0)/factor};
+ };
  const assetOK=x=>typeof x==="string"&&/^data:(image\/(png|jpeg|webp)|application\/pdf);base64,[a-zA-Z0-9+/]+=*$/.test(x);
  const color=x=>/^#[0-9A-Fa-f]{6}$/.test(x);
  function validate(doc,files){
@@ -73,6 +79,6 @@ const Draft=(()=>{
    if(data?.format!=="universo-pizzurno/1"||!data.files||typeof data.files!=="object")fail("La copia no es de Universo Pizzurno.");
    return bundle(validate(data.doc,data.files),data.files);
  }
- return {types,theme,blank,create,validate,read,bundle,uid,kind,date,at,onAxis,scaleOf,fitScale,limits,textFonts};
+ return {types,theme,blank,create,validate,read,bundle,uid,kind,date,at,onAxis,scaleOf,fitScale,limits,textFonts,textRenderMetrics};
 })();
 if(typeof module!=="undefined")module.exports=Draft;

@@ -52,4 +52,11 @@ const microDoc={...D.blank(),items:[micro,{...D.create("medio",1900.057,2800,100
 assert.deepEqual(D.read(JSON.stringify(D.bundle(microDoc,{}))).doc,microDoc);
 assert.throws(()=>D.validate({...microDoc,items:[{...micro,y:D.limits.maxY+1}]},{}));
 assert.throws(()=>D.validate({...microDoc,items:[{...micro,size:.5}]},{}));
+for(const size of [1,1.5,4,8,11,12,13,22,64,82,160]){
+ const m=D.textRenderMetrics({size,letterSpacing:1.5});
+ assert.ok(m.reference>=64);
+ assert.ok(Math.abs(m.reference*m.factor-size)<1e-10);
+ assert.ok(Math.abs(m.widthPercent*m.factor-100)<1e-10);
+ assert.ok(Math.abs(m.letterSpacing*m.factor-1.5)<1e-10);
+}
 console.log("OK: fechas, archivos, vínculos, escalas de objetos, compatibilidad y restauración de la copia local.");

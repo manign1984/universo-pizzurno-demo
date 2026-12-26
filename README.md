@@ -1,6 +1,6 @@
 # Universo Pizzurno · versión pública de desarrollo
 
-Prototipo 0.5.6 de una cronología espacial interactiva centrada en Pablo Antonio Pizzurno. Se han retirado todos los registros de ejemplo: el lienzo parte vacío, salvo por el eje biográfico basado en las fechas públicas de nacimiento y fallecimiento. Solo se incorporarán registros documentados cuya publicación se autorice.
+Prototipo 0.5.7 de una cronología espacial interactiva centrada en Pablo Antonio Pizzurno. Se han retirado todos los registros de ejemplo: el lienzo parte vacío, salvo por el eje biográfico basado en las fechas públicas de nacimiento y fallecimiento. Solo se incorporarán registros documentados cuya publicación se autorice.
 
 ## Edición local
 La herramienta activa se identifica con el relleno de color de la barra superior, que también contiene los controles de zoom. El borde inferior queda reservado para la escala temporal. Los extremos del eje biográfico se identifican únicamente por las edades 0 y 74.
@@ -19,6 +19,8 @@ Abrí **Editar** desde la cronología, o `editor.html`. La aplicación inicia un
 - El tamaño tipográfico de Texto admite de 1 a 160, en pasos de 0,5 unidades. La escala del objeto, distinta del zoom, admite de 0,01 a 200 %. El botón **Ajustar al zoom** de la barra de texto cambia las dimensiones de la caja completa (sin mover sus coordenadas); en el inspector de otros objetos, aplicá el ajuste con **Guardar cambios**. Crear después de acercarte produce elementos de un tamaño cómodo para esa vista, no para la vista general.
 - El espacio vertical disponible es diez veces el de la vista general original. Se puede recorrer arrastrando hacia arriba o abajo, sin cambiar las posiciones o tamaños de objetos guardados. Vista general vuelve al panorama biográfico original; para ubicar objetos muy alejados o diminutos, usá la biblioteca. La coordenada vertical sigue sin representar una medida histórica.
 - Las copias anteriores conservan su compatibilidad y dimensiones: no se modifican los elementos almacenados automáticamente. Las copias nuevas que utilicen escalas o coordenadas fuera de los límites anteriores necesitan esta versión o una posterior.
+
+- La versión 0.5.7 dibuja el texto con una tipografía de referencia y una transformación geométrica independiente, tanto durante la edición como después de guardar. Esto evita que un mínimo tipográfico del navegador (por ejemplo, 12 px) impida usar tamaños menores. El tamaño, la escala del objeto, el zoom, el espaciado y los datos guardados siguen siendo independientes.
 
 ## Exploración del lienzo
 
