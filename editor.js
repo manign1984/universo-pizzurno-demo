@@ -378,9 +378,9 @@ function startDrag(e,r,b){
    if(moved){
      const list=items().map(i=>i.id===r.id?{...i,...change}:group.includes(i.id)?{...i,x:clamp(i.x+change.x-r.x,1865,1942.99),y:clamp(i.y+change.y-r.y,L.minY,L.maxY)}:i);
      commit({...doc(),items:list},(resize?"Redimensionar · ":"Mover · ")+r.title,r.id);
-     if(!small())edit(find(r.id));
+     if(!small()&&r.type!=="texto")edit(find(r.id));else stage.focus({preventScroll:true});
    }
-   else{dirty=false;edit(r);if(r.type!=="texto"||r.locked)stage.focus({preventScroll:true})}
+   else{dirty=false;if(r.type==="texto"&&!r.locked){const again=selected===r.id; if(again){edit(r)}else{clearPanel();selected=r.id;refresh();stage.focus({preventScroll:true})}}else{edit(r);stage.focus({preventScroll:true})}}
  }
  document.addEventListener("pointermove",move,true);document.addEventListener("pointerup",finish,true);document.addEventListener("pointercancel",finish,true);
 }
