@@ -4,23 +4,33 @@ const Camera=require("./camera");
 const World=require("./world");
 global.window={};
 require("./data");require("./scene-layout");
-const records=window.PIZZURNO_DATA.records;
-const saved=window.PIZZURNO_POSITIONS;
+// Anonymous mathematical fixtures, never loaded into the website.
+assert.deepEqual(window.PIZZURNO_DATA.records,[]);
+assert.deepEqual(window.PIZZURNO_POSITIONS,{});
+const empty=new World(window.PIZZURNO_DATA.records,{positions:window.PIZZURNO_POSITIONS});
+assert.equal(empty.byId.size,0);
+assert.ok(Object.values(empty.levels).every(level=>level.length===0));
+const records=Array.from({length:12},(_,i)=>{
+  const year=1880+5*i;
+  return {id:"TEST-"+i,type:i%4<2?"persona":"institución",a:{x:year+.5,year},b:null};
+});
+records.push({id:"TEST-U",type:"persona",a:null,b:null});
+const saved=new World(records).snapshot();
 const near=(a,b,epsilon=1e-7)=>assert.ok(Math.abs(a-b)<epsilon, a+" != "+b);
 let assertions=0;
 const check=(fn)=>{fn();assertions++};
 const world=new World(records,{positions:saved});
 const baseline=new Map([...world.byId].map(([id,n])=>[id,[n.x,n.y,n.row]]));
 const canonical=Object.fromEntries(Object.entries(world.levels).map(([level,nodes])=>[level,new Map(nodes.map(n=>[n.id,[n.x,n.y]]))]));
-check(()=>assert.equal(world.byId.size,29));
-check(()=>assert.equal(records.length,33));
+check(()=>assert.equal(world.byId.size,12));
+check(()=>assert.equal(records.length,13));
 check(()=>assert.equal((world.bounds.top+world.bounds.bottom)/2,world.middle));
 for(const type of world.types){
   const typed=[...world.byId.values()].filter(n=>n.lane===type);
   check(()=>assert.ok(typed.some(n=>n.y<world.middle)&&typed.some(n=>n.y>world.middle)));
 }
 check(()=>assert.deepEqual(world.snapshot(),saved));
-for(const filter of [r=>r.type==="persona",r=>r.type==="institución",r=>r.id==="DEMO-007",r=>r.a?.year===1903,()=>false,()=>true]){
+for(const filter of [r=>r.type==="persona",r=>r.type==="institución",r=>r.id==="TEST-7",r=>r.a?.year===1900,()=>false,()=>true]){
   world.show(records.filter(filter));
   check(()=>assert.equal(world.visibleRecords.length,records.filter(r=>filter(r)&&(r.a||r.b)).length));
   for(const [level,nodes] of Object.entries(world.views))for(const n of nodes){
@@ -31,7 +41,7 @@ for(const filter of [r=>r.type==="persona",r=>r.type==="institución",r=>r.id===
 }
 // Reordering or adding a record must not move known slots. Dense growth
 // may extend symmetric world bounds, but not the positions of existing records.
-const synthetic=Array.from({length:12},(_,i)=>({id:"NEW-"+i,type:"persona",name:"Synthetic test only",a:{x:1903.3,year:1903},b:null}));
+const synthetic=Array.from({length:12},(_,i)=>({id:"NEW-"+i,type:"persona",a:{x:1903.3,year:1903},b:null}));
 const expanded=new World([...synthetic,...records].reverse(),{positions:saved});
 check(()=>assert.ok(expanded.bounds.top<world.bounds.top));
 check(()=>assert.equal(expanded.bounds.bottom-world.middle,world.middle-expanded.bounds.top));

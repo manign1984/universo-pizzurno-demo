@@ -1,6 +1,6 @@
-# Universo Pizzurno · demostración pública
+# Universo Pizzurno · versión pública de desarrollo
 
-Prototipo 0.4.1 de una cronología espacial interactiva centrada en Pablo Antonio Pizzurno. Todos los registros de ejemplo (entidades, fechas, vínculos y evidencia simulada) son **ficticios** y no constituyen hallazgos históricos.
+Prototipo 0.4.2 de una cronología espacial interactiva centrada en Pablo Antonio Pizzurno. Se han retirado todos los registros de ejemplo: el lienzo parte vacío, salvo por el eje biográfico basado en las fechas públicas de nacimiento y fallecimiento. Solo se incorporarán registros documentados cuya publicación se autorice.
 
 ## Exploración del lienzo
 
@@ -15,18 +15,18 @@ Prototipo 0.4.1 de una cronología espacial interactiva centrada en Pablo Antoni
 - La escala inferior tiene fondo transparente y texto negro. El eje horizontal de Pizzurno utiliza los años cumplidos en cada aniversario del nacimiento (11 de julio de 1865) hasta el fallecimiento (20 de marzo de 1940, a los 74 años). Fuente biográfica pública: [Biblioteca Nacional de Maestros](https://bnm.educacion.gob.ar/homenaje-a-pablo-pizzurno/). No prolonga edades fuera de su vida. El eje vive en el mismo mundo que las fichas; Centrar eje devuelve únicamente la cámara vertical al centro, sin cambiar fecha ni acercamiento.
 - La distancia vertical al eje **no** mide todavía la intensidad del vínculo. Las posiciones son de presentación; no se ha asignado ninguna fuerza de relación.
 - La vista de tabla anterior y los registros sin fecha siguen disponibles.
-- El lienzo utiliza el espacio disponible de la ventana; la cabecera compacta conserva solo la identificación y el aviso de demostración. Los controles específicos de cada vista aparecen cuando corresponde. El modo expandido permite utilizar una superficie mayor.
+- El lienzo utiliza el espacio disponible de la ventana; la cabecera compacta conserva solo la identificación y el aviso de desarrollo. Los controles específicos de cada vista aparecen cuando corresponde. El modo expandido permite utilizar una superficie mayor.
 
 La versión de investigación y sus fuentes permanecen separadas y privadas. No se han copiado registros de la investigación ni enlaces a sus planillas.
 
-## Arquitectura espacial 0.3–0.4.1
+## Arquitectura espacial 0.3–0.4.2
 
 - `world.js` construye la escena canónica una vez con todos los registros fechados. El eje X representa la fecha proyectada por la fuente y el eje Y representa únicamente una ubicación de presentación, no un vínculo ni una jerarquía. Los filtros seleccionan miembros sin recalcular sus posiciones.
-- `scene-layout.js` contiene un registro de filas por ID para los datos de demostración. En 0.4.1 se migraron las posiciones verticales una sola vez para eliminar las bandas por tipo; luego, al añadir registros, se reservan los lugares anteriores y el mundo puede ampliarse simétricamente alrededor del eje biográfico. Para conservar nuevas asignaciones entre publicaciones, guardar el resultado de `TimelineWorld.snapshot()` en el registro de posiciones. Si se corrige una fecha, el eje X debe reflejar la corrección.
+- `scene-layout.js` contiene un registro de filas por ID para los registros publicados. En 0.4.1 se migraron las posiciones verticales una sola vez para eliminar las bandas por tipo; luego, al añadir registros, se reservan los lugares anteriores y el mundo puede ampliarse simétricamente alrededor del eje biográfico. Para conservar nuevas asignaciones entre publicaciones, guardar el resultado de `TimelineWorld.snapshot()` en el registro de posiciones. Si se corrige una fecha, el eje X debe reflejar la corrección.
 - Las agrupaciones de décadas y subperíodos también tienen sus propias coordenadas fijas. El acercamiento semántico cambia de representación, no mueve las ubicaciones de los registros individuales. Las tarjetas conservan un tamaño legible; si se superponen, se muestra el marcador interactivo en su posición real y se puede hacer más zoom o seleccionarlo.
 - `camera.js` es el motor matemático, independiente del DOM, con proyección/inversión, límites, zoom anclado y desplazamiento. `canvas.js` controla los gestos y proyecta la escena en HTML; el redibujado ocurre bajo demanda. El método puro `planRoute()` utiliza una trayectoria directa o de tres fases según la distancia normalizada a la ventana, con duración acotada, interpolación suave y cancelación. Es una implementación propia, no una reproducción exacta del algoritmo de vuelo de Prezi. La optimización para escenas masivas se reserva para versiones posteriores.
-- Pruebas reproducibles sin dependencias: `node test-camera.js`, `node test-motion.js` y `node test-biography.js`.
+- Las pruebas técnicas generan coordenadas abstractas exclusivamente dentro de los scripts de prueba (no se cargan en el sitio). Pruebas reproducibles sin dependencias: `node test-camera.js`, `node test-motion.js` y `node test-biography.js`.
 
 ## Archivos
 
-Abrí `index.html` en un navegador o visitá el sitio de GitHub Pages. No requiere dependencias. Los módulos de escena y cámara, los controles y el renderizador, los estilos y los datos sintéticos son archivos independientes. No se requiere servidor de aplicación.
+Abrí `index.html` en un navegador o visitá el sitio de GitHub Pages. No requiere dependencias. Los módulos de escena y cámara, los controles y el renderizador, los estilos y el archivo de registros son componentes independientes. No se requiere servidor de aplicación.

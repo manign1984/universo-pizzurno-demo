@@ -246,7 +246,7 @@ class TimelineCanvas {
   updateStatus(){
     const level=this.level(),zone=this.levelName();
     if(this.zoneLabel.textContent!==zone)this.zoneLabel.textContent=zone;
-    const fallback=["Decenios agrupados","Vínculos y fechas","Fichas individuales"][level];
+    const fallback=!this.world.records.length?"Sin registros fechados":["Decenios agrupados","Vínculos y fechas","Fichas individuales"][level];
     const guidance=this.motion?.label?this.motion.phase+" · "+this.motion.label:fallback;
     if(this.feedback.textContent!==guidance)this.feedback.textContent=guidance;
     const instruction=this.motion?(this.contextRestore?"Vista contextual · Esc para detener":"Esc para detener"):
@@ -423,7 +423,7 @@ class TimelineCanvas {
       const replacement=[...result.querySelectorAll("button[data-node-id]")].find(b=>b.dataset.nodeId===focused);
       (replacement??this.stage).focus({preventScroll:true});
     }
-    this.layers.empty.hidden=candidates.length>0;
+    this.layers.empty.hidden=!this.world.records.length||candidates.length>0;
     this.layers.empty.textContent=this.records.length?"No hay registros en esta región. Arrastrá el lienzo o restablecé la vista.":"No hay registros con fechas que coincidan con los filtros.";
     this.drawRuler(v,scale,ticks,d);
     this.updateStatus();
