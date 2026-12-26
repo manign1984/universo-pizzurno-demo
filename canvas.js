@@ -371,6 +371,7 @@ class TimelineCanvas {
     Object.assign(this.stage.dataset,{cameraX:String(this.camera.x),cameraY:String(this.camera.y),cameraZoom:String(this.camera.z)});
     const scale=this.timeScale(d.sx),ticks=this.timeTicks(v,scale,d);
     if(this.grid.enabled)this.drawGrid(background,v,scale,d);
+    if(this.grid.years||this.grid.calendarMonths)this.drawCalendarGuides(background,v,d);
     const occupied=[];
     const axis=this.drawLifeAxis(result,v,d);
     if(axis)occupied.push(axis);
@@ -428,6 +429,20 @@ class TimelineCanvas {
     this.drawRuler(v,scale,ticks,d);
     this.updateStatus();
     this.opts.onZoom?.(this.camera.z,level);
+  }
+  drawCalendarGuides(root,v,d){
+    const first=Math.ceil(Math.max(this.minYear,v.left)*12-1e-7),last=Math.min(this.maxYear*12-1,Math.floor(v.right*12+1e-7));
+    const yearStep=Math.max(1,Math.ceil(12/d.sx));
+    const monthStep=[1,2,3,6,12].find(n=>n*d.sx/12>=9)??12;
+    for(let m=first;m<=last;m++){
+      const year=Math.floor(m/12),month=m%12;
+      const annual=month===0&&this.grid.years&&year%yearStep===0;
+      const monthly=this.grid.calendarMonths&&monthStep<12&&month%monthStep===0&&(!this.grid.years||month!==0);
+      if(!annual&&!monthly)continue;
+      const line=this.make("div","editor-calendar-guide "+(annual?"annual":"monthly"));
+      this.position(line,{left:this.project(m/12,0,d).x,top:0,height:d.h});
+      root.append(line);
+    }
   }
   drawGrid(root,v,scale,d){
     // Keep the selected grid anchored to calendar months and the ego axis.
