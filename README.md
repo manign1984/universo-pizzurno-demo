@@ -25,7 +25,7 @@ La versión de investigación y sus fuentes permanecen separadas y privadas. No 
 - `scene-layout.js` contiene un registro de filas por ID para los datos de demostración. En 0.4.1 se migraron las posiciones verticales una sola vez para eliminar las bandas por tipo; luego, al añadir registros, se reservan los lugares anteriores y el mundo puede ampliarse simétricamente alrededor del eje biográfico. Para conservar nuevas asignaciones entre publicaciones, guardar el resultado de `TimelineWorld.snapshot()` en el registro de posiciones. Si se corrige una fecha, el eje X debe reflejar la corrección.
 - Las agrupaciones de décadas y subperíodos también tienen sus propias coordenadas fijas. El acercamiento semántico cambia de representación, no mueve las ubicaciones de los registros individuales. Las tarjetas conservan un tamaño legible; si se superponen, se muestra el marcador interactivo en su posición real y se puede hacer más zoom o seleccionarlo.
 - `camera.js` es el motor matemático, independiente del DOM, con proyección/inversión, límites, zoom anclado y desplazamiento. `canvas.js` controla los gestos y proyecta la escena en HTML; el redibujado ocurre bajo demanda. El método puro `planRoute()` utiliza una trayectoria directa o de tres fases según la distancia normalizada a la ventana, con duración acotada, interpolación suave y cancelación. Es una implementación propia, no una reproducción exacta del algoritmo de vuelo de Prezi. La optimización para escenas masivas se reserva para versiones posteriores.
-- Pruebas reproducibles sin dependencias: `node test-camera.js` `node test-motion.js` y `node test-biography.js`.
+- Pruebas reproducibles sin dependencias: `node test-camera.js`, `node test-motion.js` y `node test-biography.js`.
 
 ## Archivos
 

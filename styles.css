@@ -38,7 +38,7 @@ body{margin:0;min-width:320px}.mast{background:var(--navy);color:#fff;display:fl
 .zoom span{min-width:46px}
 .expand-view{width:36px;height:35px;font-size:19px;padding:0;line-height:1}
 .modebar{padding:6px 13px 8px}.tabs button.active:after{bottom:-8px}
-.canvas-shell{background:var(--canvas);position:relative;border-top:0}
+.canvas-shell{background:transparent;position:relative;border-top:0}
 .scene-topline{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:9px;background:#fff;padding:9px 13px;border-bottom:1px solid #cad9dc;color:#506b75;font-size:11px}
 .scene-status{display:flex;gap:9px;align-items:center;white-space:nowrap}.scene-mode{font-weight:750;color:#204650}.scene-separator{height:12px;width:1px;background:#d0dfe1}
 .scene-instructions{color:#78909a;white-space:nowrap;font-weight:500}.scene-instructions span{margin:0 4px;color:#a6b7bc}
