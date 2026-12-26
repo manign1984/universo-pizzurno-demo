@@ -483,7 +483,8 @@ function remove(r){
  if(r.locked){notice("Desbloqueá el elemento antes de eliminarlo.");return}
  const refs=items().filter(x=>x.media===r.id||x.source===r.id||x.type==="vinculo"&&(x.from===r.id||x.to===r.id));
  if(refs.length){notice("Antes de eliminar, revisá las referencias en "+refs.map(x=>x.title).join(", "));return}
- confirmRemoval(r,()=>{const current=find(r.id);if(current&&!current.locked)commit({...doc(),items:items().filter(x=>x.id!==r.id)},"Eliminar · "+r.title)});
+ commit({...doc(),items:items().filter(x=>x.id!==r.id)},"Eliminar · "+r.title);
+ stage.focus({preventScroll:true});
 }
 function duplicate(r){
  if(!leave())return;
