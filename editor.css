@@ -105,3 +105,27 @@
 
 #work .zoom-stage.space-pan,#work .zoom-stage.space-pan .item,#work .zoom-stage.space-pan button{cursor:grab!important}
 #work .zoom-stage.space-pan.is-dragging,#work .zoom-stage.space-pan.is-dragging .item,#work .zoom-stage.space-pan.is-dragging button{cursor:grabbing!important}
+
+/* Contextual text editing, using the project's own teal palette. No extra row
+   occupies the workspace when a text box is not being edited. */
+#work .text-tools{position:relative;z-index:5;display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:6px 10px;border-bottom:1px solid #c9dddd;background:#f0f7f7;flex:none}
+#work .text-tool-group{display:flex;align-items:center;gap:4px;min-width:0}
+#work .text-tool-group label{white-space:nowrap;color:#49636b;font-size:11px;display:inline}
+#work .text-tools select,#work .text-tools input{width:auto;min-width:0;max-width:150px;min-height:29px;padding:4px 6px;font-size:12px}
+#work .text-tools #textSize{width:53px}
+#work .text-tools #textColor{width:34px;padding:2px}
+#work .text-tools button{padding:4px 7px;min-height:29px}
+#work .text-tools button[aria-pressed=true]{background:var(--main);color:#fff;border-color:transparent}
+#work .text-bold{font-weight:800}#work .text-italic{font-style:italic}#work .text-underline{text-decoration:underline}#work .text-strike{text-decoration:line-through}#work .text-highlight:not([aria-pressed=true]){background:#ffe8a2}
+#work .text-more{position:relative;border:1px solid var(--line);border-radius:6px;background:white;padding:5px 8px;min-height:29px}
+#work .text-more summary{margin:0;font-size:12px;white-space:nowrap}
+#work .text-more>div{position:absolute;top:calc(100% + 5px);left:0;min-width:195px;display:grid;gap:7px;padding:10px;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 14px #19344320;z-index:7}
+#work .text-more>div input{max-width:none;width:100%}
+#work .text-actions{margin-left:auto}
+#work .inline-text-box{position:absolute;z-index:4;transform-origin:center;display:flex;flex-direction:column;justify-content:center;width:235px;min-height:62px;padding:4px;border:1px solid transparent;background:transparent;cursor:text;touch-action:auto;user-select:text;pointer-events:auto}
+#work .inline-text-box::before{content:"";position:absolute;inset:0;border:var(--inline-border,1px) solid #0d8b90;pointer-events:none;outline:none}
+#work #inlineTextBox textarea{font:inherit;color:inherit;letter-spacing:inherit;text-align:inherit;text-decoration:inherit;text-transform:inherit;line-height:inherit;display:block;width:100%;min-height:0;max-height:none;padding:0;margin:0;border:0;border-radius:0;outline:none!important;box-shadow:none;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;background:transparent;user-select:text;cursor:text;touch-action:auto}
+#work .inline-text-box .inline-handle{position:absolute;display:flex;align-items:center;justify-content:center;width:22px;height:22px;min-width:0;min-height:0;padding:0;font-size:14px;border:1px solid #0d8b90;color:#087577;background:#fff;border-radius:4px;box-shadow:0 1px 4px #19344318;transform:scale(var(--inline-inverse,1));touch-action:none}
+#work #textMove{left:50%;top:100%;transform-origin:top center;transform:translateX(-50%) scale(var(--inline-inverse,1));cursor:move}
+#work #textResize{left:100%;top:100%;transform-origin:top left;cursor:nwse-resize}
+@media(max-width:760px){#work .text-tools{padding:4px 5px;gap:4px}#work .text-tool-group{gap:3px}#work .text-tools button{padding:3px 5px;min-height:27px;font-size:11px}#work .text-tools select{max-width:112px;font-size:11px}#work .text-actions{margin-left:0}}

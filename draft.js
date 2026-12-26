@@ -3,6 +3,7 @@ const Draft=(()=>{
  const types={persona:"Persona",institucion:"Institución",suceso:"Acontecimiento",fuente:"Fuente",vinculo:"Vínculo",texto:"Texto",forma:"Forma",marco:"Marco",medio:"Medios",nota:"Nota"};
  const dated=["persona","institucion","suceso","fuente","vinculo"];
  const theme={persona:"#08777a",institucion:"#a76418",suceso:"#65529a",fuente:"#576f87",vinculo:"#49677b",texto:"#173541",forma:"#4b8e92",marco:"#567289",medio:"#506577",nota:"#92651e",paper:"#ffffff"};
+ const textFonts=Object.freeze({Proyecto:"",Arial:"Arial,sans-serif",Georgia:"Georgia,serif","Times New Roman":"Times New Roman,serif",Verdana:"Verdana,sans-serif","Trebuchet MS":"Trebuchet MS,sans-serif","Courier New":"Courier New,monospace",Monoespaciada:"monospace"});
  const uid=()=>crypto.randomUUID();
  const blank=()=>({items:[],colors:{...theme},font:"Sistema"});
  const fail=message=>{throw new Error(message)};
@@ -34,7 +35,12 @@ const Draft=(()=>{
      for(const k of ["title","start","end","url","body","notes","reference","source","media","file","from","to","shape","align","relation","page","certainty","caption","meta"])if(k in r&&typeof r[k]!=="string")fail("Revisá el campo "+k);
      if(r.url&&!/^https?:\/\/[^\s]+$/i.test(r.url))fail("El enlace debe comenzar con https:// o http://");
      if(r.color&&!color(r.color))fail("Color inválido.");
-     for(const [key,min,max] of [["x",1865,1943],["y",0,540],["w",45,700],["h",24,460],["size",10,50],["opacity",10,100],["stroke",1,8],["crop",100,400],["cropX",0,100],["cropY",0,100]])if(!Number.isFinite(r[key])||r[key]<min||r[key]>max)fail("Valor fuera de rango en "+key);
+     for(const [key,min,max] of [["x",1865,1943],["y",0,540],["w",45,700],["h",24,460],["size",10,r.type==="texto"?160:50],["opacity",10,100],["stroke",1,8],["crop",100,400],["cropX",0,100],["cropY",0,100]])if(!Number.isFinite(r[key])||r[key]<min||r[key]>max)fail("Valor fuera de rango en "+key);
+     if(r.type==="texto"){
+       if("textFont" in r&&!Object.hasOwn(textFonts,r.textFont))fail("Tipografía inválida.");
+       for(const [key,min,max] of [["lineSpacing",1,2.5],["letterSpacing",-2,12]])if(key in r&&(!Number.isFinite(r[key])||r[key]<min||r[key]>max))fail("Espaciado fuera de rango.");
+       for(const key of ["underline","strike","uppercase"])if(key in r&&typeof r[key]!=="boolean")fail("Formato de texto inválido.");
+     }
      if("scale" in r&&(!Number.isFinite(r.scale)||r.scale<1||r.scale>200))fail("Escala del objeto fuera de rango (1–200 %).");
      const a=date(r.start),b=date(r.end);if(a&&b&&a.lo>b.hi)fail("El final es anterior al inicio.");
      if(r.file&&(!/^[a-f0-9-]{36}$/.test(r.file)||!assetOK(files[r.file])))fail("Falta un archivo o su formato no es compatible.");
@@ -65,6 +71,6 @@ const Draft=(()=>{
    if(data?.format!=="universo-pizzurno/1"||!data.files||typeof data.files!=="object")fail("La copia no es de Universo Pizzurno.");
    return bundle(validate(data.doc,data.files),data.files);
  }
- return {types,theme,blank,create,validate,read,bundle,uid,kind,date,at,onAxis,scaleOf};
+ return {types,theme,blank,create,validate,read,bundle,uid,kind,date,at,onAxis,scaleOf,textFonts};
 })();
 if(typeof module!=="undefined")module.exports=Draft;

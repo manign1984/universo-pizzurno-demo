@@ -5,8 +5,8 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Editor local · Universo Pizzurno</title>
-<link rel="stylesheet" href="styles.css?v=0.5.4">
-<link rel="stylesheet" href="editor.css?v=0.5.4">
+<link rel="stylesheet" href="styles.css?v=0.5.5">
+<link rel="stylesheet" href="editor.css?v=0.5.5">
 </head>
 <body id="work">
 <header class="ed-head">
@@ -40,10 +40,29 @@
 </div>
 <span id="sceneZone" hidden></span><span id="sceneLevel" hidden></span><span id="sceneInstructions" hidden></span>
 </nav>
+<div id="textTools" class="text-tools" role="toolbar" aria-label="Personalizar texto" hidden>
+  <div class="text-tool-group"><label for="textFont">Fuente</label><select id="textFont" data-text-key="textFont" aria-label="Tipografía"></select>
+  <label for="textSize">Tamaño</label><button type="button" id="textMinus" aria-label="Reducir tamaño de texto" title="Reducir tamaño">−</button><input type="number" id="textSize" data-text-key="size" min="10" max="160" step="1" aria-label="Tamaño de texto"><button type="button" id="textPlus" aria-label="Aumentar tamaño de texto" title="Aumentar tamaño">+</button></div>
+  <div class="text-tool-group"><label for="textColor">Color</label><input type="color" id="textColor" data-text-key="color" aria-label="Color de texto">
+  <button type="button" data-text-toggle="bold" aria-label="Negrita" title="Negrita" class="text-bold">N</button><button type="button" data-text-toggle="italic" aria-label="Cursiva" title="Cursiva" class="text-italic">C</button>
+  <button type="button" data-text-toggle="underline" aria-label="Subrayado" title="Subrayado" class="text-underline">S</button><button type="button" data-text-toggle="strike" aria-label="Tachado" title="Tachado" class="text-strike">T</button>
+  <button type="button" data-text-toggle="uppercase" aria-label="Mayúsculas" title="Mayúsculas">Aa</button><button type="button" data-text-toggle="highlight" aria-label="Resaltado" title="Resaltado" class="text-highlight">A</button></div>
+  <div class="text-tool-group"><label for="textAlign">Alinear</label><select id="textAlign" data-text-key="align" aria-label="Alineación"><option>Izquierda</option><option>Centro</option><option>Derecha</option></select></div>
+  <details class="text-more"><summary>Espaciado</summary><div>
+  <label>Interlineado <input id="textLine" data-text-key="lineSpacing" type="number" min="1" max="2.5" step=".05"></label>
+  <label>Espacio entre letras <input id="textLetter" data-text-key="letterSpacing" type="number" min="-2" max="12" step=".25"></label>
+  <label>Opacidad (%) <input id="textOpacity" data-text-key="opacity" type="range" min="10" max="100"></label></div></details>
+  <div class="text-tool-group text-actions"><button type="button" id="textProperties" title="Tamaño de caja, escala, capas, enlaces y notas">Propiedades</button><button type="button" id="textDelete" class="danger" title="Eliminar el texto">Eliminar</button><button type="button" id="textDone" class="primary" title="Terminar y guardar (Ctrl + Enter)">Listo</button></div>
+</div>
 <div class="zoom-stage" id="zoomStage" tabindex="0" aria-label="Lienzo de edición. Arrastrá el fondo para desplazarte.">
   <div class="scene-background" aria-hidden="true"></div><div class="scene-content"></div>
   <div class="scene-empty" hidden></div>
   <div id="objects"></div>
+  <div id="inlineTextBox" class="inline-text-box" hidden>
+    <textarea id="inlineText" rows="1" aria-label="Editar texto en el lienzo" placeholder="Escribí aquí…" spellcheck="true"></textarea>
+    <button type="button" id="textMove" class="inline-handle" title="Arrastrá para mover la caja" aria-label="Mover caja de texto">✥</button>
+    <button type="button" id="textResize" class="inline-handle" title="Arrastrá para redimensionar la caja" aria-label="Redimensionar caja de texto">◢</button>
+  </div>
 </div>
 <div class="scene-navigation">
 <div id="sceneMinimap" class="scene-minimap time-ruler" tabindex="0" role="slider" aria-label="Escala temporal" aria-valuemin="1865" aria-valuemax="1942" aria-valuenow="1904">
@@ -59,5 +78,5 @@
 <div id="alert" role="alert" hidden></div>
 <script src="world.js?v=0.4.4"></script><script src="camera.js?v=0.4.4"></script>
 <script src="biography.js?v=0.4.4"></script><script src="canvas.js?v=0.5.4"></script>
-<script src="draft.js?v=0.5.4"></script><script src="editor.js?v=0.5.4"></script>
+<script src="draft.js?v=0.5.5"></script><script src="editor.js?v=0.5.5"></script>
 </body></html>

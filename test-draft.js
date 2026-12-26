@@ -40,4 +40,9 @@ const scaled={...D.blank(),items:[legacy,detail]};
 assert.deepEqual(D.read(JSON.stringify(D.bundle(scaled,{}))).doc,scaled);
 for(const scale of [0,-1,201,"50",NaN])
  assert.throws(()=>D.validate({...scaled,items:[{...detail,scale}]},{}));
+const styled={...D.create("texto",1900,100),title:"Renglón 1\nRenglón 2",textFont:"Georgia",size:82,lineSpacing:1.5,letterSpacing:.5,underline:true,strike:false,uppercase:true};
+const styledDoc={...D.blank(),items:[styled]};
+assert.deepEqual(D.read(JSON.stringify(D.bundle(styledDoc,{}))).doc,styledDoc);
+for(const change of [{textFont:"invalid"},{lineSpacing:3},{letterSpacing:90},{underline:"sí"},{size:161}])
+ assert.throws(()=>D.validate({...styledDoc,items:[{...styled,...change}]},{}));
 console.log("OK: fechas, archivos, vínculos, escalas de objetos, compatibilidad y restauración de la copia local.");
