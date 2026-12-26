@@ -339,7 +339,7 @@ function paint(){
      if(D.kind(r))b.append(make("small",r.relation||r.meta||r.certainty));
    }
    if(!r.locked&&selected===r.id){
-     if(original){
+     if(original||r.type==="forma"){
        for(const [sx,sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
          const grip=make("span",null,"resize-grip selection-corner");grip.dataset.sx=sx;grip.dataset.sy=sy;
          grip.style.setProperty("--corner-x",sx<0?"0%":"100%");grip.style.setProperty("--corner-y",sy<0?"0%":"100%");
@@ -388,7 +388,7 @@ function startDrag(e,r,b){
        drag.change={w:clamp(Math.round(r.w+2*(dx+ratio*dy)/(1+ratio*ratio)),45,L.maxW)};
      }else if(original?.kind==="pdf"){
        drag.change={w:clamp(Math.round(r.w+2*(ev.clientX-x)/scale*Number(e.target.dataset.sx||1)),45,L.maxW)};
-     }else drag.change={w:clamp(Math.round(r.w+2*(ev.clientX-x)/scale),45,L.maxW),h:clamp(Math.round(r.h+2*(ev.clientY-y)/scale),24,L.maxH)};
+     }else drag.change={w:clamp(Math.round(r.w+2*(ev.clientX-x)/scale*Number(e.target.dataset.sx||1)),45,L.maxW),h:clamp(Math.round(r.h+2*(ev.clientY-y)/scale*Number(e.target.dataset.sy||1)),24,L.maxH)};
      paint();return;
    }
    drag.change={y:clamp(r.y+(ev.clientY-y)/d.sy,L.minY,L.maxY)};
