@@ -433,12 +433,7 @@ function samplePlacement(type,where){
 function newItem(type,where){
  if(!ready||!leave())return;
  if(type==="vinculo"&&!items().some(i=>i.type!=="vinculo")){notice("Creá primero una ficha u objeto para vincularlo con Pizzurno.");return}
- // At the wide overview a new box would be virtually invisible. Enter the
- // A4 work scale before insertion, retaining the chosen date/vertical point.
- if(canvas.camera.z<.5){
-   const target=where||canvas.camera;
-   canvas.moveTo({x:target.x,y:target.y,z:1},false);
- }
+ // Insertion respects the current camera and zoom at every scale.
  const r=samplePlacement(type,where);
  if(where)r.placed=true;
  if(type==="vinculo")r.to=items().find(i=>i.id===selected&&anchor(i))?.id||items().find(i=>anchor(i))?.id||items().find(i=>i.type!=="vinculo").id;
