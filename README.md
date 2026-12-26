@@ -1,6 +1,6 @@
 # Universo Pizzurno · demostración pública
 
-Prototipo 0.2 de una cronología espacial interactiva centrada en Pablo Antonio Pizzurno. Todos los registros de ejemplo (entidades, fechas, vínculos y evidencia simulada) son **ficticios** y no constituyen hallazgos históricos.
+Prototipo 0.2.3 de una cronología espacial interactiva centrada en Pablo Antonio Pizzurno. Todos los registros de ejemplo (entidades, fechas, vínculos y evidencia simulada) son **ficticios** y no constituyen hallazgos históricos.
 
 ## Exploración del lienzo
 
@@ -10,7 +10,7 @@ Prototipo 0.2 de una cronología espacial interactiva centrada en Pablo Antonio 
 - Seleccioná un grupo para enfocar sus registros o una ficha individual para abrir el detalle.
 - El navegador inferior indica el período visible y permite desplazarte. Las flechas del teclado también funcionan sobre el lienzo; +, - y 0 controlan el zoom.
 - La vista de tabla anterior y los registros sin fecha siguen disponibles.
-- El modo expandido permite utilizar una superficie mayor.
+- El lienzo utiliza el espacio disponible de la ventana; la cabecera compacta conserva solo la identificación y el aviso de demostración. Los controles específicos de cada vista aparecen cuando corresponde. El modo expandido permite utilizar una superficie mayor.
 
 La versión de investigación y sus fuentes permanecen separadas y privadas. No se han copiado registros de la investigación ni enlaces a sus planillas.
 

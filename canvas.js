@@ -326,7 +326,7 @@ class TimelineCanvas {
     this.layers.empty.textContent=this.records.length?"No hay registros en esta región. Arrastrá el lienzo o restablecé la vista.":"No hay registros con fechas que coincidan con los filtros.";
     const lo=Math.max(this.minYear,Math.floor(v.left)),hi=Math.min(this.maxYear-1,Math.ceil(v.right)-1);
     this.mapReadout.textContent=lo+"–"+Math.max(lo,hi);
-    this.zoneLabel.textContent=this.levelName()+" · "+Math.round(this.camera.z*100)+"%";
+    this.zoneLabel.textContent=this.levelName();
     if(this.lastLevel!==this.levelName()){
       this.feedback.textContent=["Decenios agrupados","Vínculos y fechas","Fichas individuales"][level];this.lastLevel=this.levelName();
     }

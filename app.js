@@ -56,6 +56,13 @@ function render(resetScroll=false){
   $("legend").classList.toggle("hidden",!isTime);
   $("undatedList").classList.toggle("hidden",isTime);
   $("period").disabled=!isTime;$("sort").disabled=isCanvas;$("fitView").disabled=!isCanvas;$("zoomSlider").disabled=!isCanvas;
+  // Preserve every control, but show it only in the view where it is relevant.
+  $("sceneInfo").classList.toggle("hidden",!isCanvas);
+  $("sort").classList.toggle("hidden",isCanvas);
+  $("period").classList.toggle("hidden",!isTime);
+  $("fitView").classList.toggle("hidden",!isCanvas);
+  $("zoomControl").classList.toggle("hidden",!isTime);
+  $("zoomSlider").classList.toggle("hidden",!isCanvas);
   $("canvasView").classList.toggle("active",state.view==="canvas");$("tableView").classList.toggle("active",state.view==="table");
   $("canvasView").setAttribute("aria-pressed",state.view==="canvas");$("tableView").setAttribute("aria-pressed",state.view==="table");
   if(isCanvas){
