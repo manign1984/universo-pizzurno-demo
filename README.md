@@ -6,7 +6,7 @@ Prototipo 0.2 de una cronología espacial interactiva centrada en Pablo Antonio 
 
 - Arrastrá el lienzo en ambos ejes; la coordenada horizontal representa el tiempo.
 - Usá la rueda, el pellizco táctil, los botones de zoom o el deslizador para acercarte y alejarte.
-- El zoom semántico revela tres niveles: décadas agrupadas, vínculos y fechas, y fichas individuales con una breve descripción. Las cantidades agrupadas no miden relevancia histórica.
+- El zoom semántico revela tres niveles: décadas agrupadas, vínculos y fechas, y fichas individuales con una breve descripción. Los grupos muestran un registro representativo (el primero por fecha, salvo que se marque expresamente un hito). Las cantidades agrupadas y la selección provisional no miden relevancia histórica.
 - Seleccioná un grupo para enfocar sus registros o una ficha individual para abrir el detalle.
 - El navegador inferior indica el período visible y permite desplazarte. Las flechas del teclado también funcionan sobre el lienzo; +, - y 0 controlan el zoom.
 - La vista de tabla anterior y los registros sin fecha siguen disponibles.

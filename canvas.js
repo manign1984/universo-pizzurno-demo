@@ -253,8 +253,8 @@ class TimelineCanvas {
     const result=this.make("div","scene-nodes");const background=document.createDocumentFragment(),axis=document.createDocumentFragment();
     // The timeline axis becomes finer as pixels per year increase.
     const step=d.sx>=110?.25:d.sx>=45?1:d.sx>=18?2:5;
-    const first=Math.floor(Math.max(this.minYear-2,v.left)/step)*step;
-    for(let year=first;year<=Math.min(this.maxYear+1,v.right+step);year+=step){
+    const first=Math.ceil(Math.max(this.minYear,v.left-step)/step)*step;
+    for(let year=first;year<=Math.min(this.maxYear-.001,v.right+step);year+=step){
       const x=this.project(year,0,d).x;if(x<-5||x>d.w+5)continue;
       const whole=Math.abs(year-Math.round(year))<.001;
       const major=whole&&(Math.round(year)%10===0||step<=1);
@@ -295,9 +295,13 @@ class TimelineCanvas {
       if(item.cluster){
         const count=item.records.length;
         card.append(this.make("div","scene-card-date",Math.floor(item.start)+"–"+(Math.ceil(item.end)-1)));
-        const headline=this.make("div","scene-card-title",count+" "+(count===1?"registro":"registros"));
-        card.append(headline,this.make("div","scene-card-sub",count===1?item.records[0].name:"Acercate para revelar vínculos"),this.make("span","scene-card-action","＋"));
-        card.setAttribute("aria-label","Acercar "+count+" registros de "+item.lane+" de "+Math.floor(item.start)+" a "+(Math.ceil(item.end)-1));
+        // A researcher may designate a visible landmark later. In its absence
+        // the first chronologically listed record is only a representative.
+        const representative=item.records.find(r=>r.featured===true)??item.records[0];
+        const headline=this.make("div","scene-card-title",representative.name);
+        card.append(headline,this.make("div","scene-card-sub",count===1?"1 registro":count+" registros · acercar"),this.make("span","scene-card-action","＋"));
+        card.title=representative.name+" · "+(count===1?"1 registro":count+" registros")+" · Acercar";
+        card.setAttribute("aria-label","Acercar "+count+" "+(count===1?"registro":"registros")+" de "+item.lane+" de "+Math.floor(item.start)+" a "+(Math.ceil(item.end)-1));
         card.addEventListener("click",()=>this.focusNode(item));
       }else{
         const r=item.record;
