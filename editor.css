@@ -153,3 +153,7 @@
 #work #deleteDialog button{padding:9px 16px;border-radius:6px;min-height:36px;font-size:13px}
 #work #deleteDialog .delete-confirm{background:#a34545;color:white;border:1px solid #a34545}
 #work #deleteDialog .delete-confirm:hover{background:#8d3737}
+
+#work .editor-calendar-guide{position:absolute;width:0;pointer-events:none;border-left:1px solid rgba(83,97,106,.25)}
+#work .editor-calendar-guide.monthly{border-left:1px dotted rgba(83,97,106,.18)}
+#work #inserts .guide-toggle[aria-pressed=true]{background:#e0efef;border-color:#488e91;color:#17666a}
