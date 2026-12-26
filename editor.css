@@ -137,3 +137,6 @@
 #work #textMove{left:50%;top:100%;transform-origin:top center;transform:translateX(-50%);cursor:move}
 #work #textResize{left:100%;top:100%;transform-origin:top left;cursor:nwse-resize}
 @media(max-width:760px){#work .text-tools{padding:4px 5px;gap:4px}#work .text-tool-group{gap:3px}#work .text-tools button{padding:3px 5px;min-height:27px;font-size:11px}#work .text-tools select{max-width:112px;font-size:11px}#work .text-actions{margin-left:0}}
+
+/* 0.5.9: discreet biographical axis; age labels remain unchanged. */
+#work .scene-life-axis{height:1px;background:repeating-linear-gradient(to right,rgba(83,97,106,.38) 0 2px,transparent 2px 6px)}
