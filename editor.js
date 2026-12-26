@@ -321,7 +321,13 @@ function paint(){
      if(D.kind(r))b.append(make("small",r.relation||r.meta||r.certainty));
    }
    if(!r.locked&&selected===r.id){
-     const grip=make("span","◢","resize-grip");grip.title="Arrastrá para cambiar el tamaño";b.append(grip);
+     if(original){
+       for(const [sx,sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
+         const grip=make("span",null,"resize-grip selection-corner");grip.dataset.sx=sx;grip.dataset.sy=sy;
+         grip.style.setProperty("--corner-x",sx<0?"0%":"100%");grip.style.setProperty("--corner-y",sy<0?"0%":"100%");
+         grip.style.cursor=sx===sy?"nwse-resize":"nesw-resize";grip.title="Arrastrá para cambiar el tamaño";b.append(grip);
+       }
+     }else{const grip=make("span","◢","resize-grip");grip.title="Arrastrá para cambiar el tamaño";b.append(grip);}
    }
    b.onpointerdown=e=>startDrag(e,r,b);b.oncontextmenu=e=>{e.preventDefault();edit(r)};
    f.append(b);
@@ -360,10 +366,10 @@ function startDrag(e,r,b){
    if(resize){
      if(original?.kind==="image"){
        // Project the corner drag onto the original aspect ratio. Only width is stored.
-       const ratio=h/w,dx=(ev.clientX-x)/scale,dy=(ev.clientY-y)/scale;
+       const ratio=h/w,dx=(ev.clientX-x)/scale*Number(e.target.dataset.sx||1),dy=(ev.clientY-y)/scale*Number(e.target.dataset.sy||1);
        drag.change={w:clamp(Math.round(r.w+2*(dx+ratio*dy)/(1+ratio*ratio)),45,L.maxW)};
      }else if(original?.kind==="pdf"){
-       drag.change={w:clamp(Math.round(r.w+2*(ev.clientX-x)/scale),45,L.maxW)};
+       drag.change={w:clamp(Math.round(r.w+2*(ev.clientX-x)/scale*Number(e.target.dataset.sx||1)),45,L.maxW)};
      }else drag.change={w:clamp(Math.round(r.w+2*(ev.clientX-x)/scale),45,L.maxW),h:clamp(Math.round(r.h+2*(ev.clientY-y)/scale),24,L.maxH)};
      paint();return;
    }
