@@ -46,6 +46,56 @@ class TimelineCamera {
     return {x:mid(Number.isFinite(pose.x)?pose.x:fit.x,b.left-px,b.right+px,hx),
       y:mid(Number.isFinite(pose.y)?pose.y:fit.y,b.top-py,b.bottom+py,hy),z};
   }
+  // Intentional navigation only. Measure distance in normalized viewport
+  // units so the rule works identically on desktop and mobile. This is a
+  // bounded, eased three-phase route (not an optical simulation or a copy
+  // of any proprietary flight engine).
+  planRoute(destination,origin=this.pose){
+    const source=this.constrain(origin),target=this.constrain(destination);
+    const base=this.metrics(1);
+    const extent=Math.max(Math.abs(target.x-source.x)*base.sx/base.w,
+      Math.abs(target.y-source.y)*base.sy/base.h);
+    const commonZoom=Math.min(source.z,target.z);
+    const distance=extent*commonZoom;
+    const zoomChange=Math.abs(Math.log2(target.z/source.z));
+    // At the wide part of a route, the two centers fit in the same
+    // viewport with a little margin. Respect the world's overview limit.
+    const travelZoom=this.clampZoom(extent>0?Math.min(commonZoom,.72/extent):commonZoom);
+    const pullBack=travelZoom<source.z*.999,approach=travelZoom<target.z*.999;
+    const distant=(distance>.85&&travelZoom<commonZoom*.9)||
+      (extent>.16&&extent*Math.max(source.z,target.z)>1.8&&zoomChange>1.3);
+    // If an endpoint already provides a wide enough view, omit that phase.
+    const leaveEnd=pullBack?(approach?.34:.46):0;
+    const arriveStart=approach?(pullBack?.66:.48):1;
+    const panStart=pullBack?leaveEnd-.12:0,panEnd=approach?arriveStart+.12:1;
+    const same=extent<1e-9&&zoomChange<1e-9;
+    const duration=same?0:distant
+      ?Math.round(Math.min(1050,Math.max(660,650+75*(Math.log2(source.z/travelZoom)+Math.log2(target.z/travelZoom))+100*extent)))
+      :Math.round(Math.min(500,230+130*Math.min(1,distance)+65*Math.min(2,zoomChange)));
+    const clamp01=t=>Math.max(0,Math.min(1,t));
+    const smooth=t=>{t=clamp01(t);return t*t*(3-2*t)};
+    const lerp=(a,b,t)=>a+(b-a)*t;
+    const logLerp=(a,b,t)=>a*Math.pow(b/a,t);
+    const at=t=>{
+      t=clamp01(t);
+      if(t===0)return {...source};
+      if(t===1)return {...target};
+      if(!distant){
+        const k=smooth(t);
+        return this.constrain({x:lerp(source.x,target.x,k),y:lerp(source.y,target.y,k),z:logLerp(source.z,target.z,k)});
+      }
+      // Pull back first, travel at wide scale, then approach the target.
+      // The overlap removes unnecessary pauses at the phase boundaries.
+      const k=smooth((t-panStart)/(panEnd-panStart));
+      const z=pullBack&&t<leaveEnd?logLerp(source.z,travelZoom,smooth(t/leaveEnd)):
+        approach&&t>arriveStart?logLerp(travelZoom,target.z,smooth((t-arriveStart)/(1-arriveStart))):travelZoom;
+      return this.constrain({x:lerp(source.x,target.x,k),y:lerp(source.y,target.y,k),z});
+    };
+    const phaseAt=t=>!distant?"Enfocando":pullBack&&t<leaveEnd?"Alejando":approach&&t>arriveStart?"Acercando":"Recorriendo";
+    return Object.freeze({kind:distant?"contextual":"direct",duration,travelZoom:distant?travelZoom:commonZoom,
+      source:Object.freeze(source),target:Object.freeze(target),at,phaseAt});
+  }
+
   setPose(pose){this.pose=this.constrain(pose);return this.pose}
   // The same world point must land under the new screen anchor (pinch is
   // simply a zoom whose old and new anchor pixels may differ).

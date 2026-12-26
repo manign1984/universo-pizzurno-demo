@@ -22,10 +22,14 @@ class TimelineCanvas {
     this.period = "all";
     this.frame = 0;
     this.animation = 0;
+    this.motion = null;
+    this.contextRestore = null;
+    this.motionEpoch = 0;
+    this.searchHint = false;
+    this.motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
     this.pointers = new Map();
     this.suppressClick = false;
     this.dragged = false;
-    this.lastLevel = "";
     this.layers = {
       background: stage.querySelector(".scene-background"),
       content: stage.querySelector(".scene-content"),
@@ -37,6 +41,11 @@ class TimelineCanvas {
     this.mapReadout = document.getElementById("sceneRange");
     this.feedback = document.getElementById("sceneLevel");
     this.zoneLabel = document.getElementById("sceneZone");
+    this.instructions = document.getElementById("sceneInstructions");
+    this.baseHelp = this.instructions.textContent.trim();
+    const reduceMotion=e=>{if(e.matches&&this.motion)this.finishAnimation()};
+    if(this.motionPreference.addEventListener)this.motionPreference.addEventListener("change",reduceMotion);
+    else this.motionPreference.addListener?.(reduceMotion);
     this.stage.addEventListener("wheel", e => this.wheel(e), {passive:false});
     this.stage.addEventListener("pointerdown", e => this.pointerDown(e));
     this.stage.addEventListener("pointermove", e => this.pointerMove(e));
@@ -55,9 +64,9 @@ class TimelineCanvas {
     this.map.addEventListener("pointerdown",e=>{
       if(e.pointerType==="mouse"&&e.button!==0)return;
       if(this.mapDrag)return;
-      if(this.animation){cancelAnimationFrame(this.animation);this.animation=0}
+      const interrupted=this.stopAnimation();
       this.map.setPointerCapture(e.pointerId);
-      this.mapDrag={id:e.pointerId,start:e.clientX,last:e.clientX,moved:false};
+      this.mapDrag={id:e.pointerId,start:e.clientX,last:e.clientX,moved:false,interrupted};
     });
     this.map.addEventListener("pointermove",e=>{
       const drag=this.mapDrag;
@@ -69,9 +78,9 @@ class TimelineCanvas {
     const finishMini=e=>{
       const drag=this.mapDrag;if(!drag||drag.id!==e.pointerId)return;
       this.mapDrag=null;this.map.classList.remove("is-dragging");
-      if(e.type==="pointerup"&&!drag.moved){
+      if(e.type==="pointerup"&&!drag.moved&&!drag.interrupted){
         const d=this.dimensions(),x=e.clientX-this.map.getBoundingClientRect().left;
-        this.moveTo({...this.camera,x:this.unproject(x,d.h/2,d).x},true);
+        this.moveTo({...this.camera,x:this.unproject(x,d.h/2,d).x},true,"Fecha seleccionada");
       }
     };
     this.map.addEventListener("pointerup",finishMini);
@@ -93,7 +102,10 @@ class TimelineCanvas {
   get camera(){return this.engine.pose}
   syncViewport(){
     const w=this.stage.clientWidth,h=this.stage.clientHeight;
-    if(w&&h&&(this.engine.viewport.w!==w||this.engine.viewport.h!==h))this.engine.setViewport(w,h);
+    if(w&&h&&(this.engine.viewport.w!==w||this.engine.viewport.h!==h)){
+      this.stopAnimation();
+      this.engine.setViewport(w,h);
+    }
   }
   dimensions(z=this.camera.z){return this.engine.metrics(z)}
   level(z=this.camera.z){return z<1.75?0:z<4?1:2}
@@ -102,24 +114,48 @@ class TimelineCanvas {
   project(x,y,d=this.dimensions()){return this.engine.project(x,y,d)}
   unproject(x,y,d=this.dimensions()){return this.engine.unproject(x,y,d)}
   edges(d=this.dimensions()){return this.engine.edges(d)}
-  setRecords(records,{reset=false,period="all",search=""}={}){
+  showRecords(records){
+    this.world.show(records);this.records=this.world.visibleRecords;
+  }
+  restoreContext(){
+    if(this.contextRestore){
+      const selected=this.contextRestore;this.contextRestore=null;this.showRecords(selected);
+    }
+  }
+  setRecords(records,{reset=false,period="all",search="",navigation="auto",contextRecords=null}={}){
     this.syncViewport();
-    this.world.show(records);
-    this.records=this.world.visibleRecords;
+    this.stopAnimation();
+    this.showRecords(records);
     const changed=this.period!==period;
     this.period=period;
+    if(navigation==="filter"){this.schedule();return}
+    if(navigation==="search"){this.focusSearch(true);return}
+    if(navigation==="overview"){this.fit(true);return}
+    if(navigation==="period"){
+      if(period==="all")this.fit(true);
+      else this.focusRange(Math.max(+period,this.minYear),Math.min(+period+10,this.maxYear),true,null,contextRecords);
+      return;
+    }
     if(reset||changed){
       if(period!=="all"){
-        const start=+period;
-        this.focusRange(start,Math.min(start+10,this.maxYear),false);
-      }else if(search.trim()&&this.records.length){
-        const starts=this.records.map(r=>this.world.start(r));
-        const ends=this.records.map(r=>this.world.end(r));
-        this.focusRange(Math.min(...starts)-1,Math.max(...ends)+1,false);
-      }else this.fit(false);
+        this.focusRange(Math.max(+period,this.minYear),Math.min(+period+10,this.maxYear),false);
+      }else if(search.trim()&&this.records.length)this.focusSearch(false);
+      else this.fit(false);
     }else this.schedule();
   }
-  fit(animate=true){this.moveTo(this.engine.fitPose(),animate)}
+  fit(animate=true){this.moveTo(this.engine.fitPose(),animate,"Vista general")}
+  focusSearch(animate=true){
+    if(!this.records.length){this.schedule();return}
+    if(this.records.length===1){
+      const item=this.world.byId.get(this.records[0].id);
+      if(item){
+        this.moveTo({x:item.x,y:item.y,z:Math.max(4.2,Math.min(8,this.camera.z))},animate,"Resultado");
+        return;
+      }
+    }
+    const starts=this.records.map(r=>this.world.start(r)),ends=this.records.map(r=>this.world.end(r));
+    this.focusRange(Math.min(...starts)-1,Math.max(...ends)+1,animate,"Resultados");
+  }
   nodes(z=this.camera.z){
     return this.world.nodes(this.level(z),this.engine.viewport.w<600);
   }
@@ -132,13 +168,15 @@ class TimelineCanvas {
     // zooms continue to inspect the same fixed location.
     return item?.y??this.engine.fitPose().y;
   }
-  focusRange(a,b,animate=true){
+  focusRange(a,b,animate=true,label=null,contextRecords=null){
+    a=Math.max(this.minYear,a);b=Math.min(this.maxYear,b);
+    label??=Math.floor(a)+"–"+Math.max(Math.floor(a),Math.ceil(b)-1);
     const span=Math.max(4,b-a);
     const z=this.engine.clampZoom((this.maxYear-this.minYear)/(span+5)*.87);
     const x=(a+b)/2;
     const matches=this.nodes(z).filter(n=>n.records.some(r=>this.world.start(r)<b&&this.world.end(r)>=a));
     const target=matches.sort((p,q)=>Math.abs(p.x-x)-Math.abs(q.x-x))[0];
-    this.moveTo({x,y:z===1?this.engine.fitPose().y:this.focusY(target),z},animate);
+    this.moveTo({x,y:z===1?this.engine.fitPose().y:this.focusY(target),z},animate,label,contextRecords);
   }
   focusNode(item){
     // An intentional navigation to a group can reframe the camera. A manual
@@ -147,28 +185,67 @@ class TimelineCanvas {
     const ids=new Set(item.records.map(r=>r.id));
     const candidates=this.nodes(targetZ).filter(n=>n.records.some(r=>ids.has(r.id)));
     const chosen=candidates.sort((a,b)=>Math.abs(a.x-item.x)-Math.abs(b.x-item.x)||Math.abs(a.y-item.y)-Math.abs(b.y-item.y))[0]??item;
-    this.moveTo({x:chosen.x,y:this.focusY(chosen),z:targetZ},true);
+    this.moveTo({x:chosen.x,y:this.focusY(chosen),z:targetZ},true,Math.floor(item.start)+"–"+(Math.ceil(item.end)-1));
   }
-  stopAnimation(){
-    if(this.animation){cancelAnimationFrame(this.animation);this.animation=0}
+  isMoving(){return !!this.motion}
+  stopAnimation(redraw=true){
+    const wasMoving=!!this.motion||!!this.animation;
+    if(this.animation)cancelAnimationFrame(this.animation);
+    this.animation=0;this.motion=null;this.motionEpoch++;this.restoreContext();
+    if(wasMoving&&redraw){this.updateStatus();this.schedule()}
+    return wasMoving;
   }
-  tween(poseAt,animate=true){
-    this.stopAnimation();
-    if(!animate||window.matchMedia("(prefers-reduced-motion: reduce)").matches){
-      this.engine.setPose(poseAt(1));this.schedule();return;
+  finishAnimation(){
+    const end=this.motion?.poseAt(1);
+    this.stopAnimation(false);
+    if(end)this.engine.setPose(end);
+    this.updateStatus();this.schedule();
+  }
+  tween(poseAt,{animate=true,duration=280,kind="anchor",label="",phaseAt=()=>"Enfocando",contextRecords=null}={}){
+    this.stopAnimation(false);
+    if(!animate||this.motionPreference.matches||duration===0){
+      this.engine.setPose(poseAt(1));this.updateStatus();this.schedule();return;
     }
-    const t0=performance.now(),duration=280;
+    const epoch=this.motionEpoch,t0=performance.now();
+    // During long period-to-period trips only, display the surrounding
+    // filtered world as context. The chosen period is restored on arrival,
+    // cancellation or a new interaction; type/search filters are respected.
+    if(kind==="contextual"&&contextRecords){
+      this.contextRestore=this.records.slice();this.showRecords(contextRecords);
+    }
+    this.motion={kind,label,phase:phaseAt(0),poseAt};
+    this.updateStatus();
     const tick=now=>{
-      const k=Math.min(1,(now-t0)/duration),t=1-Math.pow(1-k,3);
-      this.engine.setPose(poseAt(t));this.schedule();
-      if(k<1)this.animation=requestAnimationFrame(tick);else this.animation=0;
+      // Cancellation invalidates even a formerly queued callback.
+      if(epoch!==this.motionEpoch||!this.motion)return;
+      const k=Math.max(0,Math.min(1,(now-t0)/duration));
+      this.engine.setPose(poseAt(k));
+      this.motion.phase=phaseAt(k);
+      if(k<1)this.animation=requestAnimationFrame(tick);
+      else{this.animation=0;this.motion=null;this.restoreContext()}
+      this.schedule();
     };
     this.animation=requestAnimationFrame(tick);
   }
-  moveTo(target,animate=true){
-    const source={...this.camera},end=this.engine.constrain(target);
-    this.tween(t=>({x:source.x+(end.x-source.x)*t,y:source.y+(end.y-source.y)*t,
-      z:source.z*Math.pow(end.z/source.z,t)}),animate);
+  moveTo(target,animate=true,label="",contextRecords=null){
+    this.syncViewport();
+    const plan=this.engine.planRoute(target,this.camera);
+    this.tween(plan.at,{animate,duration:plan.duration,kind:plan.kind,label,phaseAt:plan.phaseAt,contextRecords});
+  }
+  setSearchHint(active){this.searchHint=!!active;this.updateStatus()}
+  updateStatus(){
+    const level=this.level(),zone=this.levelName();
+    if(this.zoneLabel.textContent!==zone)this.zoneLabel.textContent=zone;
+    const fallback=["Decenios agrupados","Vínculos y fechas","Fichas individuales"][level];
+    const guidance=this.motion?.label?this.motion.phase+" · "+this.motion.label:fallback;
+    if(this.feedback.textContent!==guidance)this.feedback.textContent=guidance;
+    const instruction=this.motion?(this.contextRestore?"Vista contextual · Esc para detener":"Esc para detener"):
+      this.searchHint?"Enter para enfocar los resultados":this.baseHelp;
+    if(this.instructions.textContent!==instruction)this.instructions.textContent=instruction;
+    this.stage.dataset.motion=this.motion?.kind??"idle";
+    this.stage.dataset.motionPhase=this.motion?.phase??"";
+    this.stage.dataset.motionTarget=this.motion?.label??"";
+    this.stage.dataset.context=this.contextRestore?"true":"false";
   }
   zoomAt(z,x,y,animate=false,to={x,y}){
     this.syncViewport();
@@ -176,8 +253,11 @@ class TimelineCanvas {
     const anchor=this.engine.unproject(x,y,this.dimensions(source.z),source);
     // Recompute from the same anchor on every animation frame; linear
     // interpolation of camera centers would otherwise drift under the cursor.
-    this.tween(t=>this.engine.anchoredPose(anchor,source.z*Math.pow(target/source.z,t),
-      {x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t}),animate);
+    this.tween(t=>{
+      const k=t*t*(3-2*t);
+      return this.engine.anchoredPose(anchor,source.z*Math.pow(target/source.z,k),
+        {x:from.x+(to.x-from.x)*k,y:from.y+(to.y-from.y)*k});
+    },{animate,duration:210,kind:"anchor"});
   }
   zoomBy(mult){const d=this.dimensions();this.zoomAt(this.camera.z*mult,d.w/2,d.h/2,true)}
   setZoom(z){const d=this.dimensions();this.zoomAt(+z,d.w/2,d.h/2,false)}
@@ -196,9 +276,9 @@ class TimelineCanvas {
   }
   pointerDown(e){
     if(e.pointerType==="mouse"&&e.button!==0)return;
-    if(this.animation){cancelAnimationFrame(this.animation);this.animation=0}
+    const interrupted=this.stopAnimation();
     const p=this.local(e);this.pointers.set(e.pointerId,{...p,startX:p.x,startY:p.y});
-    if(this.pointers.size===1){this.dragged=false;this.suppressClick=false}
+    if(this.pointers.size===1){this.dragged=false;this.suppressClick=interrupted}
     if(this.pointers.size>1){this.dragged=true;this.stage.classList.add("is-dragging");for(const id of this.pointers.keys())try{this.stage.setPointerCapture(id)}catch{}}
   }
   pointerMove(e){
@@ -227,6 +307,7 @@ class TimelineCanvas {
     else for(const p of this.pointers.values()){p.startX=p.x;p.startY=p.y}
   }
   key(e){
+    if(e.key==="Escape"&&this.isMoving()){e.preventDefault();this.stopAnimation();return}
     const actions={ArrowLeft:()=>this.pan(120,0),ArrowRight:()=>this.pan(-120,0),ArrowUp:()=>this.pan(0,100),ArrowDown:()=>this.pan(0,-100),"+":()=>this.zoomBy(1.5),"=":()=>this.zoomBy(1.5),"-":()=>this.zoomBy(1/1.5),"0":()=>this.fit()};
     if(actions[e.key]){e.preventDefault();actions[e.key]()}
   }
@@ -342,10 +423,7 @@ class TimelineCanvas {
     this.layers.empty.hidden=candidates.length>0;
     this.layers.empty.textContent=this.records.length?"No hay registros en esta región. Arrastrá el lienzo o restablecé la vista.":"No hay registros con fechas que coincidan con los filtros.";
     this.drawRuler(v,scale,ticks,d);
-    this.zoneLabel.textContent=this.levelName();
-    if(this.lastLevel!==this.levelName()){
-      this.feedback.textContent=["Decenios agrupados","Vínculos y fechas","Fichas individuales"][level];this.lastLevel=this.levelName();
-    }
+    this.updateStatus();
     this.opts.onZoom?.(this.camera.z,level);
   }
   timeScale(pxPerYear){

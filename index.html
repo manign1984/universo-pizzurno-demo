@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Universo Pizzurno — Demostración de la cronología</title>
 <meta name="robots" content="noindex, nofollow">
-<link rel="stylesheet" href="styles.css?v=0.3.0">
+<link rel="stylesheet" href="styles.css?v=0.4.0">
 </head>
 <body>
 <header class="mast">
@@ -14,7 +14,7 @@
 <main class="shell">
   <section class="surface" aria-label="Explorador cronológico">
     <div class="toolbar">
-      <label class="search"><input id="search" type="search" aria-label="Buscar personas o instituciones" placeholder="Buscar persona, institución o vínculo…"></label>
+      <label class="search"><input id="search" type="search" aria-label="Buscar personas o instituciones" placeholder="Buscar persona, institución o vínculo…" title="Escribí para filtrar; presioná Enter para enfocar los resultados."></label>
       <div class="segment" id="typeButtons" aria-label="Tipo de entidad">
         <button type="button" data-type="all" class="active" aria-pressed="true">Todos</button>
         <button type="button" data-type="persona" aria-pressed="false"><span class="dot"></span>Personas</button>
@@ -31,12 +31,12 @@
       <div class="tabs" role="tablist"><button class="active" id="datedBtn" type="button" role="tab" aria-selected="true">Con fechas <span class="c" id="datedCount"></span></button><button id="undatedBtn" type="button" role="tab" aria-selected="false">Sin fecha ubicable <span class="c" id="undatedCount"></span></button></div>
       <div class="scene-info" id="sceneInfo">
         <div class="scene-status"><span class="scene-mode" id="sceneZone">Panorama</span><span class="scene-separator" aria-hidden="true"></span><span id="sceneLevel" aria-live="polite">Decenios agrupados</span></div>
-        <span class="scene-instructions">Arrastrá para recorrer · Rueda o pellizco para acercarte</span>
+        <span class="scene-instructions" id="sceneInstructions">Arrastrá para recorrer · Rueda o pellizco para acercarte</span>
       </div>
       <div class="stats" id="stats" aria-live="polite"></div>
     </div>
     <section class="canvas-shell" id="canvasShell" aria-label="Lienzo temporal con acercamiento semántico">
-      <div class="zoom-stage" id="zoomStage" tabindex="0" aria-label="Lienzo temporal. Usá las flechas para recorrer, más y menos para acercar y alejar, y 0 para vista general.">
+      <div class="zoom-stage" id="zoomStage" tabindex="0" aria-label="Lienzo temporal. Usá las flechas para recorrer, más y menos para acercar y alejar, y 0 para vista general. Escape detiene un recorrido automático.">
         <div class="scene-background" aria-hidden="true"></div>
         <div class="scene-content"></div>
         <div class="scene-empty" hidden></div>
@@ -64,10 +64,10 @@
   <div class="drawer-body" id="drawerBody"></div>
 </aside>
 <script src="data.js?v=0.1.0"></script>
-<script src="scene-layout.js?v=0.3.0"></script>
-<script src="world.js?v=0.3.0"></script>
-<script src="camera.js?v=0.3.0"></script>
-<script src="canvas.js?v=0.3.0"></script>
-<script src="app.js?v=0.3.0"></script>
+<script src="scene-layout.js?v=0.4.0"></script>
+<script src="world.js?v=0.4.0"></script>
+<script src="camera.js?v=0.4.0"></script>
+<script src="canvas.js?v=0.4.0"></script>
+<script src="app.js?v=0.4.0"></script>
 </body>
 </html>

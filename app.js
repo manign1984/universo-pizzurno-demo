@@ -42,7 +42,7 @@ function updateZoomControls(z,level){
   $("zoomSlider").setAttribute("aria-valuetext",Math.round(z*100)+"%");
   $("minus").disabled=z<=1.0001;$("plus").disabled=z>=canvas.maxZoom-.0001;
 }
-function render(resetScroll=false){
+function render(resetScroll=false,{navigation="auto"}={}){
   const sc=$("timelineScroll"),prev=sc.scrollLeft,prevY=sc.scrollTop;
   const base=baseFiltered(),dated=rangeFiltered(base),undated=base.filter(r=>!isDated(r));
   $("datedCount").textContent=dated.length;$("undatedCount").textContent=undated.length;
@@ -51,6 +51,7 @@ function render(resetScroll=false){
   $("datedBtn").classList.toggle("active",state.mode==="dated");$("undatedBtn").classList.toggle("active",state.mode==="undated");
   $("datedBtn").setAttribute("aria-selected",state.mode==="dated");$("undatedBtn").setAttribute("aria-selected",state.mode==="undated");
   const isTime=state.mode==="dated",isCanvas=isTime&&state.view==="canvas";
+  if(!isCanvas)canvas?.stopAnimation();
   $("canvasShell").classList.toggle("hidden",!isCanvas);
   $("overview").classList.toggle("hidden",!isTime||isCanvas);
   $("timelineScroll").classList.toggle("hidden",!isTime||isCanvas);
@@ -68,7 +69,7 @@ function render(resetScroll=false){
   $("canvasView").setAttribute("aria-pressed",state.view==="canvas");$("tableView").setAttribute("aria-pressed",state.view==="table");
   if(isCanvas){
     if(!canvas)canvas=new window.TimelineCanvas($("zoomStage"),{minYear:1865,maxYear:1943,records:D.records,positions:window.PIZZURNO_POSITIONS,dateText,onOpen:openDetails,onZoom:updateZoomControls});
-    canvas.setRecords(dated,{reset:resetScroll,period:state.period,search:state.query});
+    canvas.setRecords(dated,{reset:resetScroll,period:state.period,search:state.query,navigation,contextRecords:navigation==="period"?base.filter(isDated):null});
     updateZoomControls(canvas.camera.z,canvas.level());
   }else if(isTime){
     renderHistogram(base);renderTimeline(dated);
@@ -85,19 +86,40 @@ applied+=field("Registro",r.id)+field("Observaciones",r.notes);
 let source='<p class="note-text">Registro simulado para probar la visualización de fuentes y fichas. No se aporta evidencia histórica real.</p>'+(ev?.fragment?'<blockquote class="source-quote">'+safe(ev.fragment)+'</blockquote>':"");
 a.innerHTML='<div class="section-label">Temporalidad de ejemplo</div><div class="date-big">'+safe(dateText(r))+'</div><p class="note-text">'+safe(dateNote(r))+'</p><div class="section-label">Vínculo simulado</div><p class="rel-description">'+safe(r.description||r.kind)+'</p><dl class="detail-list">'+applied+'</dl><div class="section-label">Evidencia de demostración</div>'+source;
 }
-function openDetails(rs){if(!rs.length)return;focusBefore=document.activeElement;state.selected=rs[0].entity;document.querySelectorAll(".entity-row").forEach(r=>r.classList.toggle("selected",r.dataset.entity===state.selected));const first=rs[0];$("drawerType").textContent=first.type;$("drawerTitle").textContent=first.name;$("drawerSubtitle").textContent=[first.activity||first.category||"",countLabel(rs.length,"registro","registros")].filter(Boolean).join(" · ");const body=$("drawerBody");body.replaceChildren();if(rs.length>1){const heading=el("div","section-label","Registros disponibles");body.append(heading)}const tabWrap=el("div","");const detail=el("section","record-detail");detail.id="recordDetail";body.append(tabWrap,detail);const select=r=>{tabWrap.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.record===r.id));detailRecord(r)};if(rs.length>1){for(const r of rs){let b=el("button","rec-tab");b.dataset.record=r.id;b.innerHTML='<span><strong>'+safe(r.kind)+'</strong><small>'+safe(dateText(r))+'</small></span><span>›</span>';b.onclick=()=>select(r);tabWrap.append(b)}}select(first);$("drawer").classList.add("open");$("drawer").removeAttribute("inert");$("drawer").setAttribute("aria-hidden","false");$("overlay").classList.add("open");$("closeDrawer").focus();}
+function openDetails(rs){if(!rs.length)return;canvas?.stopAnimation();focusBefore=document.activeElement;state.selected=rs[0].entity;document.querySelectorAll(".entity-row").forEach(r=>r.classList.toggle("selected",r.dataset.entity===state.selected));const first=rs[0];$("drawerType").textContent=first.type;$("drawerTitle").textContent=first.name;$("drawerSubtitle").textContent=[first.activity||first.category||"",countLabel(rs.length,"registro","registros")].filter(Boolean).join(" · ");const body=$("drawerBody");body.replaceChildren();if(rs.length>1){const heading=el("div","section-label","Registros disponibles");body.append(heading)}const tabWrap=el("div","");const detail=el("section","record-detail");detail.id="recordDetail";body.append(tabWrap,detail);const select=r=>{tabWrap.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.record===r.id));detailRecord(r)};if(rs.length>1){for(const r of rs){let b=el("button","rec-tab");b.dataset.record=r.id;b.innerHTML='<span><strong>'+safe(r.kind)+'</strong><small>'+safe(dateText(r))+'</small></span><span>›</span>';b.onclick=()=>select(r);tabWrap.append(b)}}select(first);$("drawer").classList.add("open");$("drawer").removeAttribute("inert");$("drawer").setAttribute("aria-hidden","false");$("overlay").classList.add("open");$("closeDrawer").focus();}
 function closeDetails(){state.selected=null;document.querySelectorAll(".entity-row.selected").forEach(r=>r.classList.remove("selected"));$("drawer").classList.remove("open");$("drawer").setAttribute("inert","");$("drawer").setAttribute("aria-hidden","true");$("overlay").classList.remove("open");focusBefore?.focus?.();focusBefore=null}
 $("closeDrawer").onclick=closeDetails;$("overlay").onclick=closeDetails;document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("drawer").classList.contains("open"))closeDetails();if(e.key==="Tab"&&$("drawer").classList.contains("open")){const f=[...$("drawer").querySelectorAll('button:not([disabled]),a[href]')];if(f.length){if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f.at(-1).focus()}else if(!e.shiftKey&&document.activeElement===f.at(-1)){e.preventDefault();f[0].focus()}}}})
-$("typeButtons").addEventListener("click",e=>{let b=e.target.closest("button[data-type]");if(!b)return;state.type=b.dataset.type;document.querySelectorAll("#typeButtons button").forEach(x=>{x.classList.toggle("active",x===b);x.setAttribute("aria-pressed",x===b)});render(false)});
-let timer;$("search").oninput=e=>{state.query=e.target.value;clearTimeout(timer);timer=setTimeout(()=>render(true),100)};
-$("period").onchange=e=>{state.period=e.target.value;state.zoom=1;render(true)};
+$("typeButtons").addEventListener("click",e=>{let b=e.target.closest("button[data-type]");if(!b)return;state.type=b.dataset.type;document.querySelectorAll("#typeButtons button").forEach(x=>{x.classList.toggle("active",x===b);x.setAttribute("aria-pressed",x===b)});render(false,{navigation:"filter"})});
+let timer;
+const searchBox=$("search");
+function cancelPendingSearch(){clearTimeout(timer);timer=null}
+searchBox.onfocus=()=>canvas?.setSearchHint(!!searchBox.value.trim());
+searchBox.onblur=()=>canvas?.setSearchHint(false);
+searchBox.oninput=e=>{
+  canvas?.stopAnimation();state.query=e.target.value;
+  canvas?.setSearchHint(!!state.query.trim());
+  cancelPendingSearch();
+  timer=setTimeout(()=>{timer=null;render(false,{navigation:"filter"})},120);
+};
+searchBox.onkeydown=e=>{
+  if(e.key==="Enter"){
+    e.preventDefault();cancelPendingSearch();
+    state.query=searchBox.value;
+    if(state.query.trim())render(true,{navigation:"search"});
+    else render(false,{navigation:"filter"});
+  }
+};
+$("period").onchange=e=>{
+  cancelPendingSearch();state.period=e.target.value;state.zoom=1;
+  render(true,{navigation:"period"});
+};
 $("sort").onchange=e=>{state.sort=e.target.value;render(true)};
 $("datedBtn").onclick=()=>{state.mode="dated";render(true)};$("undatedBtn").onclick=()=>{state.mode="undated";render(true)};
 function zoom(d){let old=state.zoom;const sc=$("timelineScroll");let left=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--left"))||288;const c=sc.scrollLeft+(sc.clientWidth-left)/2;state.zoom=Math.max(1,Math.min(4,state.zoom+d));render();sc.scrollLeft=Math.max(0,c/old*state.zoom-(sc.clientWidth-left)/2)}
 $("minus").onclick=()=>state.view==="canvas"?canvas.zoomBy(1/1.5):zoom(-.5);
 $("plus").onclick=()=>state.view==="canvas"?canvas.zoomBy(1.5):zoom(.5);
 $("zoomSlider").oninput=e=>canvas?.setZoom(+e.target.value);
-$("fitView").onclick=()=>{state.period="all";$("period").value="all";render(true);};
+$("fitView").onclick=()=>{cancelPendingSearch();state.period="all";$("period").value="all";render(true,{navigation:"overview"});};
 $("canvasView").onclick=()=>{state.view="canvas";state.mode="dated";state.zoom=1;render(true)};
 $("tableView").onclick=()=>{state.view="table";state.mode="dated";state.zoom=1;render(true)};
 for(const [id,dx,dy] of [["panLeft",135,0],["panRight",-135,0],["panUp",0,110],["panDown",0,-110]])$(id).onclick=()=>canvas?.pan(dx,dy);
@@ -111,6 +133,12 @@ function toggleExpanded(force){
 }
 $("expandView").onclick=()=>toggleExpanded();
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("drawer").classList.contains("open")&&surface.classList.contains("is-expanded"))toggleExpanded(false)});
-$("reset").onclick=()=>{state.type="all";state.query="";state.period="all";state.mode="dated";state.sort="date";state.zoom=1;$("search").value="";$("period").value="all";$("sort").value="date";document.querySelectorAll("#typeButtons button").forEach(b=>{const a=b.dataset.type==="all";b.classList.toggle("active",a);b.setAttribute("aria-pressed",a)});render(true)};
+$("reset").onclick=()=>{cancelPendingSearch();state.type="all";state.query="";state.period="all";state.mode="dated";state.sort="date";state.zoom=1;$("search").value="";$("period").value="all";$("sort").value="date";document.querySelectorAll("#typeButtons button").forEach(b=>{const a=b.dataset.type==="all";b.classList.toggle("active",a);b.setAttribute("aria-pressed",a)});render(true)};
+document.querySelector(".toolbar").addEventListener("pointerdown",()=>canvas?.stopAnimation(),true);
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&canvas?.isMoving()&&!$("drawer").classList.contains("open")){
+    e.preventDefault();e.stopPropagation();canvas.stopAnimation();
+  }
+},true);
 let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(state.mode==="dated"&&state.view==="table")render()},150)});
 render(true);
