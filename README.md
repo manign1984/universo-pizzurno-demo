@@ -1,6 +1,6 @@
 # Universo Pizzurno · versión pública de desarrollo
 
-Prototipo 0.4.3 de una cronología espacial interactiva centrada en Pablo Antonio Pizzurno. Se han retirado todos los registros de ejemplo: el lienzo parte vacío, salvo por el eje biográfico basado en las fechas públicas de nacimiento y fallecimiento. Solo se incorporarán registros documentados cuya publicación se autorice.
+Prototipo 0.4.4 de una cronología espacial interactiva centrada en Pablo Antonio Pizzurno. Se han retirado todos los registros de ejemplo: el lienzo parte vacío, salvo por el eje biográfico basado en las fechas públicas de nacimiento y fallecimiento. Solo se incorporarán registros documentados cuya publicación se autorice.
 
 ## Exploración del lienzo
 
@@ -15,11 +15,11 @@ Prototipo 0.4.3 de una cronología espacial interactiva centrada en Pablo Antoni
 - La escala inferior tiene fondo transparente y texto negro. El eje horizontal de Pizzurno utiliza los años cumplidos en cada aniversario del nacimiento (11 de julio de 1865) hasta el fallecimiento (20 de marzo de 1940, a los 74 años). Fuente biográfica pública: [Biblioteca Nacional de Maestros](https://bnm.educacion.gob.ar/homenaje-a-pablo-pizzurno/). No prolonga edades fuera de su vida. El eje vive en el mismo mundo que las fichas; la tecla E, con el lienzo o la escala enfocados, devuelve únicamente la cámara vertical al centro, sin cambiar fecha ni acercamiento. La regla inferior conserva su interacción y su período visible accesible sin una fila de controles adicional.
 - La distancia vertical al eje **no** mide todavía la intensidad del vínculo. Las posiciones son de presentación; no se ha asignado ninguna fuerza de relación.
 - La vista de tabla anterior y los registros sin fecha siguen disponibles.
-- El lienzo utiliza el espacio disponible de la ventana; la cabecera compacta conserva solo la identificación y el aviso de desarrollo. Los controles específicos de cada vista aparecen cuando corresponde. El modo expandido permite utilizar una superficie mayor.
+- El lienzo utiliza el espacio disponible de la ventana; el título del proyecto ocupa un bloque compacto al comienzo de la barra de herramientas, sin una cabecera separada. Los controles se distribuyen en una fila cuando el ancho lo permite y se ajustan a pantallas pequeñas. Los controles específicos de cada vista aparecen cuando corresponde. El modo expandido permite utilizar una superficie mayor.
 
 La versión de investigación y sus fuentes permanecen separadas y privadas. No se han copiado registros de la investigación ni enlaces a sus planillas.
 
-## Arquitectura espacial 0.3–0.4.3
+## Arquitectura espacial 0.3–0.4.4
 
 - `world.js` construye la escena canónica una vez con todos los registros fechados. El eje X representa la fecha proyectada por la fuente y el eje Y representa únicamente una ubicación de presentación, no un vínculo ni una jerarquía. Los filtros seleccionan miembros sin recalcular sus posiciones.
 - `scene-layout.js` contiene un registro de filas por ID para los registros publicados. En 0.4.1 se migraron las posiciones verticales una sola vez para eliminar las bandas por tipo; luego, al añadir registros, se reservan los lugares anteriores y el mundo puede ampliarse simétricamente alrededor del eje biográfico. Para conservar nuevas asignaciones entre publicaciones, guardar el resultado de `TimelineWorld.snapshot()` en el registro de posiciones. Si se corrige una fecha, el eje X debe reflejar la corrección.
