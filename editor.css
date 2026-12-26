@@ -140,3 +140,7 @@
 
 /* 0.5.9: discreet biographical axis; age labels remain unchanged. */
 #work .scene-life-axis{height:1px;background:repeating-linear-gradient(to right,rgba(83,97,106,.38) 0 2px,transparent 2px 6px)}
+
+#deleteDialog{box-sizing:border-box;width:min(420px,calc(100vw - 32px));max-height:90vh;padding:22px;border:1px solid #d6dfe2;border-radius:12px;background:#fff;color:#173541;box-shadow:0 16px 60px #17354133}
+#deleteDialog::backdrop{background:rgba(23,53,65,.38)}
+#deleteDialog h2{font-size:18px;margin:0 0 12px}#deleteDialog p{font-size:13px;line-height:1.5;margin:10px 0}#deletePreview{background:#f2f5f6;border-radius:6px;padding:12px;overflow-wrap:anywhere}#deleteDialog .delete-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}#deleteDialog button{padding:8px 15px;border-radius:6px}#deleteDialog .delete-confirm{background:#a34545;color:white;border:1px solid #a34545}
