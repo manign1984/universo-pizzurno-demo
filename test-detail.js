@@ -40,3 +40,27 @@ testDays(1904,12,31);
 assert.equal(C.timeScale(15).days,undefined);
 assert.equal(C.timeScale(320).months,true);
 console.log("OK: zoom profundo, proyección original, expansión vertical y días reales de calendario.");
+
+// A4 work coordinates remain fixed at 100%, independent of viewport size.
+const a4=new Camera(bounds,{width:1658,height:680,maxZoom:D.limits.maxZoom,panBounds,
+ reference:{sx:D.paper.width,sy:D.paper.height/540}});
+const fit=a4.fitPose();
+assert.ok(fit.z<.03&&fit.z>0);
+assert.ok(a4.edges().left<=1865&&a4.edges().right>=1943);
+a4.setPose({x:1904.5,y:270,z:1});
+const before=a4.project(1904,270),after=a4.project(1905,270);
+assert.ok(Math.abs(after.x-before.x-D.paper.width)<1e-8);
+assert.ok(Math.abs(a4.project(1904,540).y-a4.project(1904,0).y-D.paper.height)<1e-8);
+assert.ok(Math.abs(D.paper.width/D.paper.height-297/210)<1e-10);
+a4.setViewport(390,500);
+assert.deepEqual(a4.pose,{x:1904.5,y:270,z:1});
+assert.equal(a4.metrics().sx,D.paper.width);
+a4.setPose(a4.fitPose());
+assert.ok(a4.edges().left<=1865&&a4.edges().right>=1943);
+a4.setViewport(1658,680);
+assert.ok(Math.abs(a4.pose.z-fit.z)<1e-9);
+assert.equal(D.fitScale(.5),200);
+assert.equal(D.fitScale(1),100);
+const fullPage={...D.create("texto",1915.5,270,1),title:"Prueba",w:1123,h:794,size:12};
+assert.deepEqual(D.read(JSON.stringify(D.bundle({...D.blank(),items:[fullPage]},{}))).doc.items[0],fullPage);
+console.log("OK: A4 fijo, panorama adaptable, fechas intactas y cajas de tamaño A4.");

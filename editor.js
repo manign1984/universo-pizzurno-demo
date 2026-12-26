@@ -88,8 +88,8 @@ function library(){
    $("entries").append(b);
  }
 }
-const canvas=new TimelineCanvas(stage,{records:[],maxZoom:L.maxZoom,panBounds:{top:L.minY,bottom:L.maxY},onZoom:z=>{
- if(document.activeElement!==$("zoomValue"))$("zoomValue").value=Math.round(z*100);
+const canvas=new TimelineCanvas(stage,{records:[],maxZoom:L.maxZoom,reference:{sx:D.paper.width,sy:D.paper.height/540},panBounds:{top:L.minY,bottom:L.maxY},onZoom:z=>{
+ if(document.activeElement!==$("zoomValue"))$("zoomValue").value=Number((z*100).toFixed(2));
  paint();
 }});
 const point=r=>{const a=anchor(r);return a?canvas.project(a.x,a.y):null};
@@ -216,7 +216,7 @@ function startInlineDrag(e,resize){
  const r=textSession.item,initial={...r},d=canvas.dimensions(),s=itemScale(r),x=e.clientX,y=e.clientY;
  const move=ev=>{
    if(ev.pointerId!==e.pointerId||textSession?.item!==r)return;
-   if(resize)applyText({w:clamp(Math.round(initial.w+2*(ev.clientX-x)/s),45,700),h:clamp(Math.round(initial.h+2*(ev.clientY-y)/s),24,460)});
+   if(resize)applyText({w:clamp(Math.round(initial.w+2*(ev.clientX-x)/s),45,L.maxW),h:clamp(Math.round(initial.h+2*(ev.clientY-y)/s),24,L.maxH)});
    else applyText({x:clamp(initial.x+(ev.clientX-x)/d.sx,1865,1942.99),y:clamp(initial.y+(ev.clientY-y)/d.sy,L.minY,L.maxY)});
  };
  const end=ev=>{
@@ -360,10 +360,10 @@ function startDrag(e,r,b){
      if(original?.kind==="image"){
        // Project the corner drag onto the original aspect ratio. Only width is stored.
        const ratio=h/w,dx=(ev.clientX-x)/scale,dy=(ev.clientY-y)/scale;
-       drag.change={w:clamp(Math.round(r.w+2*(dx+ratio*dy)/(1+ratio*ratio)),45,700)};
+       drag.change={w:clamp(Math.round(r.w+2*(dx+ratio*dy)/(1+ratio*ratio)),45,L.maxW)};
      }else if(original?.kind==="pdf"){
-       drag.change={w:clamp(Math.round(r.w+2*(ev.clientX-x)/scale),45,700)};
-     }else drag.change={w:clamp(Math.round(r.w+2*(ev.clientX-x)/scale),45,700),h:clamp(Math.round(r.h+2*(ev.clientY-y)/scale),24,460)};
+       drag.change={w:clamp(Math.round(r.w+2*(ev.clientX-x)/scale),45,L.maxW)};
+     }else drag.change={w:clamp(Math.round(r.w+2*(ev.clientX-x)/scale),45,L.maxW),h:clamp(Math.round(r.h+2*(ev.clientY-y)/scale),24,L.maxH)};
      paint();return;
    }
    drag.change={y:clamp(r.y+(ev.clientY-y)/d.sy,L.minY,L.maxY)};
@@ -426,6 +426,12 @@ function samplePlacement(type,where){
 function newItem(type,where){
  if(!ready||!leave())return;
  if(type==="vinculo"&&!items().some(i=>i.type!=="vinculo")){notice("Creá primero una ficha u objeto para vincularlo con Pizzurno.");return}
+ // At the wide overview a new box would be virtually invisible. Enter the
+ // A4 work scale before insertion, retaining the chosen date/vertical point.
+ if(canvas.camera.z<.5){
+   const target=where||canvas.camera;
+   canvas.moveTo({x:target.x,y:target.y,z:1},false);
+ }
  const r=samplePlacement(type,where);
  if(where)r.placed=true;
  if(type==="vinculo")r.to=items().find(i=>i.id===selected&&anchor(i))?.id||items().find(i=>anchor(i))?.id||items().find(i=>i.type!=="vinculo").id;
@@ -596,11 +602,11 @@ function edit(r,focus=false,advanced=false){
    button("Ajustar al zoom actual",()=>{if(!r.locked){scaleField.querySelector("input").value=D.fitScale(canvas.camera.z);dirty=true}}),
    make("small","La escala cambia todo el objeto sin mover su fecha. Ajustá al zoom actual y guardá para verlo a un tamaño cómodo.")];
  if(type!=="vinculo"){
-   const heightField=input(r,"h",type==="texto"?"Alto mínimo":"Alto","number",[],{min:24,max:460});
+   const heightField=input(r,"h",type==="texto"?"Alto mínimo":"Alto","number",[],{min:24,max:L.maxH});
    heightField.dataset.rectField="";
    const proportion=make("small","Altura automática: conserva las proporciones originales del archivo.");
    proportion.dataset.originalProportion="";proportion.hidden=true;
-   styleFields.push(pair(input(r,"w","Ancho","number",[],{min:45,max:700}),heightField),proportion,input(r,"opacity","Opacidad (%)","range",[],{min:10,max:100}));
+   styleFields.push(pair(input(r,"w","Ancho","number",[],{min:45,max:L.maxW}),heightField),proportion,input(r,"opacity","Opacidad (%)","range",[],{min:10,max:100}));
    if(!structured){
      const align=input(r,"align","Alineación","select",["Izquierda","Centro","Derecha"]);align.dataset.imageField="";styleFields.push(align);
    }
@@ -670,15 +676,15 @@ document.addEventListener("pointerdown",e=>{
 });
 for(const b of document.querySelectorAll("[data-kind]"))b.onclick=()=>{menu(false);newItem(b.dataset.kind)};
 syncTool();
-$("less").onclick=()=>canvas.zoomBy(1/1.5);$("more").onclick=()=>canvas.zoomBy(1.5);$("general").onclick=()=>canvas.fit();
+$("less").onclick=()=>canvas.zoomBy(1/1.5);$("more").onclick=()=>canvas.zoomBy(1.5);$("general").onclick=()=>canvas.fit();$("workZoom").onclick=()=>canvas.setZoom(1);
 $("zoomValue").max=L.maxZoom*100;
 $("zoomValue").onchange=()=>{
  const raw=Number($("zoomValue").value);
  canvas.setZoom(raw>0?raw/100:canvas.camera.z);
- $("zoomValue").value=Math.round(canvas.camera.z*100);
+ $("zoomValue").value=Number((canvas.camera.z*100).toFixed(2));
 };
 $("zoomValue").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();e.target.blur();stage.focus({preventScroll:true})}};
-$("zoomValue").onblur=()=>{$("zoomValue").value=Math.round(canvas.camera.z*100)};
+$("zoomValue").onblur=()=>{$("zoomValue").value=Number((canvas.camera.z*100).toFixed(2))};
 // The editor lives in a stable overlay; neither camera redraws nor formatting
 // clicks recreate the textarea or move its caret.
 for(const name of Object.keys(D.textFonts))$("textFont").add(new Option(name==="Proyecto"?"Del proyecto":name,name));

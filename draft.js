@@ -3,7 +3,8 @@ const Draft=(()=>{
  const types={persona:"Persona",institucion:"Institución",suceso:"Acontecimiento",fuente:"Fuente",vinculo:"Vínculo",texto:"Texto",forma:"Forma",marco:"Marco",medio:"Medios",nota:"Nota"};
  const dated=["persona","institucion","suceso","fuente","vinculo"];
  const theme={persona:"#08777a",institucion:"#a76418",suceso:"#65529a",fuente:"#576f87",vinculo:"#49677b",texto:"#173541",forma:"#4b8e92",marco:"#567289",medio:"#506577",nota:"#92651e",paper:"#ffffff"};
- const limits=Object.freeze({maxZoom:4096,minScale:.01,maxScale:200,minTextSize:1,maxTextSize:160,minY:-2430,maxY:2970});
+ const limits=Object.freeze({maxZoom:4096,minScale:.01,maxScale:200,minTextSize:1,maxTextSize:160,minY:-2430,maxY:2970,maxW:2400,maxH:1800});
+ const paper=Object.freeze({width:297/25.4*96,height:210/25.4*96});
  const textFonts=Object.freeze({Proyecto:"",Arial:"Arial,sans-serif",Georgia:"Georgia,serif","Times New Roman":"Times New Roman,serif",Verdana:"Verdana,sans-serif","Trebuchet MS":"Trebuchet MS,sans-serif","Courier New":"Courier New,monospace",Monoespaciada:"monospace"});
  const uid=()=>crypto.randomUUID();
  const blank=()=>({items:[],colors:{...theme},font:"Sistema"});
@@ -24,7 +25,7 @@ const Draft=(()=>{
  // A new element has practical screen dimensions at its creation zoom.
  // Older drafts had no scale field; retain their original overview dimensions.
  const scaleOf=(r,z=1)=>(r.scale??100)*z/100;
- const fitScale=z=>Math.max(limits.minScale,Math.min(limits.maxScale,Number((100/Math.max(1,Math.min(limits.maxZoom,z))).toFixed(6))));
+ const fitScale=z=>Math.max(limits.minScale,Math.min(limits.maxScale,Number((100/Math.max(100/limits.maxScale,Math.min(limits.maxZoom,z))).toFixed(6))));
  // Render at a sufficiently large reference font, then geometrically scale
  // the glyphs. A browser's minimum CSS font size must not change world units.
  const textRenderMetrics=r=>{
@@ -43,7 +44,7 @@ const Draft=(()=>{
      for(const k of ["title","start","end","url","body","notes","reference","source","media","file","from","to","shape","align","relation","page","certainty","caption","meta"])if(k in r&&typeof r[k]!=="string")fail("Revisá el campo "+k);
      if(r.url&&!/^https?:\/\/[^\s]+$/i.test(r.url))fail("El enlace debe comenzar con https:// o http://");
      if(r.color&&!color(r.color))fail("Color inválido.");
-     for(const [key,min,max] of [["x",1865,1943],["y",limits.minY,limits.maxY],["w",45,700],["h",24,460],["size",r.type==="texto"?limits.minTextSize:10,r.type==="texto"?limits.maxTextSize:50],["opacity",10,100],["stroke",1,8],["crop",100,400],["cropX",0,100],["cropY",0,100]])if(!Number.isFinite(r[key])||r[key]<min||r[key]>max)fail("Valor fuera de rango en "+key);
+     for(const [key,min,max] of [["x",1865,1943],["y",limits.minY,limits.maxY],["w",45,limits.maxW],["h",24,limits.maxH],["size",r.type==="texto"?limits.minTextSize:10,r.type==="texto"?limits.maxTextSize:50],["opacity",10,100],["stroke",1,8],["crop",100,400],["cropX",0,100],["cropY",0,100]])if(!Number.isFinite(r[key])||r[key]<min||r[key]>max)fail("Valor fuera de rango en "+key);
      if(r.type==="texto"){
        if("textFont" in r&&!Object.hasOwn(textFonts,r.textFont))fail("Tipografía inválida.");
        for(const [key,min,max] of [["lineSpacing",1,2.5],["letterSpacing",-2,12]])if(key in r&&(!Number.isFinite(r[key])||r[key]<min||r[key]>max))fail("Espaciado fuera de rango.");
@@ -79,6 +80,6 @@ const Draft=(()=>{
    if(data?.format!=="universo-pizzurno/1"||!data.files||typeof data.files!=="object")fail("La copia no es de Universo Pizzurno.");
    return bundle(validate(data.doc,data.files),data.files);
  }
- return {types,theme,blank,create,validate,read,bundle,uid,kind,date,at,onAxis,scaleOf,fitScale,limits,textFonts,textRenderMetrics};
+ return {types,theme,blank,create,validate,read,bundle,uid,kind,date,at,onAxis,scaleOf,fitScale,limits,paper,textFonts,textRenderMetrics};
 })();
 if(typeof module!=="undefined")module.exports=Draft;

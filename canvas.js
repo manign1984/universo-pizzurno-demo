@@ -18,7 +18,7 @@ class TimelineCanvas {
     });
     this.engine = new window.TimelineCamera(this.world.bounds,{
       width:stage.clientWidth,height:stage.clientHeight,maxZoom:this.maxZoom,
-      panBounds:{...this.world.bounds,...options.panBounds}
+      panBounds:{...this.world.bounds,...options.panBounds},reference:options.reference??null
     });
     this.records = [];
     this.period = "all";

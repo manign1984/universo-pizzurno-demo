@@ -5,13 +5,19 @@
    when fitting the current scene to the viewport. No DOM, layout or data
    dependencies; relative-to-camera arithmetic also keeps subpixel precision. */
 class TimelineCamera {
-  constructor(bounds,{width=1,height=1,minZoom=1,maxZoom=24,panBounds=bounds}={}){
+  constructor(bounds,{width=1,height=1,minZoom=1,maxZoom=24,panBounds=bounds,reference=null}={}){
     this.bounds=Object.freeze({...bounds});
     // A larger traversable canvas need not change the original projection or overview.
     this.panBounds=Object.freeze({...panBounds});
-    this.minZoom=minZoom;this.maxZoom=maxZoom;
+    this.baseMinZoom=minZoom;this.maxZoom=maxZoom;this.reference=reference?Object.freeze({...reference}):null;
     this.viewport={w:Math.max(1,width),h:Math.max(1,height)};
     this.pose=this.fitPose();
+  }
+  get minZoom(){
+    if(!this.reference)return this.baseMinZoom;
+    const {w,h}=this.viewport,b=this.bounds,{sx,sy}=this.reference;
+    const pad=Math.min(76,Math.max(24,w*.058),w*.25);
+    return Math.min(1,Math.max(1e-8,Math.min((w-2*pad)/(b.right-b.left)/sx,h/(b.bottom-b.top)/sy)));
   }
   fitPose(){
     const b=this.bounds;
@@ -19,14 +25,15 @@ class TimelineCamera {
   }
   clampZoom(z){return Math.max(this.minZoom,Math.min(this.maxZoom,Number.isFinite(z)?z:this.minZoom))}
   setViewport(w,h){
+    const overview=this.reference&&Math.abs(this.pose.z-this.minZoom)<1e-9;
     if(w>0&&h>0)this.viewport={w,h};
-    // Resizing changes projection, never canonical node positions.
-    this.setPose(this.pose);
+    // A fixed reference scale is independent of viewport resizing.
+    this.setPose(overview?this.fitPose():this.pose);
   }
   metrics(z=this.pose.z){
     const {w,h}=this.viewport,b=this.bounds;
     const pad=Math.min(76,Math.max(24,w*.058),w*.25);
-    return {w,h,bh:h,pad,sx:Math.max(.001,(w-2*pad)/(b.right-b.left))*z,sy:h/(b.bottom-b.top)*z};
+    return {w,h,bh:h,pad,sx:(this.reference?.sx??Math.max(.001,(w-2*pad)/(b.right-b.left)))*z,sy:(this.reference?.sy??h/(b.bottom-b.top))*z};
   }
   project(x,y,d=this.metrics(),pose=this.pose){
     return {x:(x-pose.x)*d.sx+d.w/2,y:(y-pose.y)*d.sy+d.h/2};
