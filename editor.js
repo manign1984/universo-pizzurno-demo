@@ -453,7 +453,13 @@ function newItem(type,where,preset){
  if(type==="vinculo"&&!items().some(i=>i.type!=="vinculo")){notice("Creá primero una ficha u objeto para vincularlo con Pizzurno.");return}
  // Insertion respects the current camera and zoom at every scale.
  const r=samplePlacement(type,where);
- if(preset){r.shape=preset;r.title=preset;r.align="Centro";}
+ if(type==="forma"&&preset){
+   r.shape=preset;r.title=preset;r.align="Centro";
+   const item=placeNew(r);
+   commit({...doc(),items:[...items(),item]},"Crear · "+item.title,item.id);
+   edit(item);
+   return;
+ }
  if(where)r.placed=true;
  if(type==="vinculo")r.to=items().find(i=>i.id===selected&&anchor(i))?.id||items().find(i=>anchor(i))?.id||items().find(i=>i.type!=="vinculo").id;
  dirty=false;edit(r);
