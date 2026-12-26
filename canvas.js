@@ -468,13 +468,12 @@ class TimelineCanvas {
     const labelBounds=[];
     const addLabel=(m,x)=>{
       const special=m.kind!=="birthday";
-      const value=m.kind==="death"?"74 · fallece":m.kind==="birth"?"0 · nace":String(m.age);
-      const w=m.kind==="death"?73:m.kind==="birth"?50:24;
-      const labelLeft=m.kind==="death"?Math.max(2,x-w):m.kind==="birth"?Math.min(d.w-w-2,x):x-w/2;
+      const value=String(m.age),w=24;
+      const labelLeft=special?Math.max(2,Math.min(d.w-w-2,x-w/2)):x-w/2;
       if(labelLeft<1||labelLeft+w>d.w-1||labelBounds.some(b=>labelLeft<b.right+5&&labelLeft+w>b.left-5))return;
       labelBounds.push({left:labelLeft,right:labelLeft+w});
       const label=this.make("span","ego-age-label"+(special?" endpoint":""),value);
-      this.position(label,{left:labelLeft,top:y-22,width:w});label.style.textAlign=m.kind==="death"?"right":m.kind==="birth"?"left":"center";
+      this.position(label,{left:labelLeft,top:y-22,width:w});label.style.textAlign="center";
       root.append(label);
     };
     // Reserve the endpoints first; nearby age labels yield to them.

@@ -5,7 +5,7 @@
 #work button.primary,#work .home{background:var(--main);color:white;border-color:transparent}
 #work button.primary:hover{background:#075b5c}
 #work .home{background:#152e3b;font-size:15px;letter-spacing:-.025em;padding-inline:12px}
-.ed-head,.ed-foot,#inserts,.libtop,.panelhead,.actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ed-head,#inserts,.libtop,.panelhead,.actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .ed-head{padding:7px 10px;border-bottom:1px solid var(--line);background:#f7fafb}
 .ed-head strong{margin:0 7px}
 #work #undo,#work #redo,#work #close,#work #dismiss{font-size:19px;line-height:1;padding:4px 8px}
@@ -24,8 +24,7 @@
 #work #entries button,#work .revision{display:grid;justify-content:stretch;width:100%;text-align:left;white-space:normal;margin:0 0 6px;padding:9px;overflow-wrap:anywhere}
 #work #entries button{border-left:3px solid var(--tone)}
 #work #entries button[aria-pressed=true]{background:#e3f0f1;box-shadow:inset 0 0 0 1px #639ba0}
-#work small,#work footer,.muted{font-size:11px;color:var(--muted);font-weight:450;line-height:1.45}
-#work footer{padding-top:10px;border-top:1px solid var(--line)}
+#work small,.muted{font-size:11px;color:var(--muted);font-weight:450;line-height:1.45}
 .desk{display:flex;flex-direction:column;min-width:0;flex:1;overflow:hidden}
 #inserts{position:relative;z-index:6;padding:7px 10px;border-bottom:1px solid var(--line)}
 #kinds{position:absolute;top:calc(100% - 3px);left:48px;background:white;border:1px solid var(--line);padding:6px;border-radius:9px;box-shadow:0 6px 20px #14364420;display:grid;gap:4px}
@@ -64,9 +63,10 @@
 #work .edge[aria-pressed=true]{box-shadow:0 0 0 3px #008a8d42}
 #work .edge:not(:disabled):hover{background:var(--tone);opacity:.7}
 #work .connector-label{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;font-size:11px;min-height:23px;max-width:175px;overflow:hidden;text-overflow:ellipsis;border-color:var(--tone);padding:3px 7px}
-.ed-foot{padding:5px 9px;background:#f7fafb;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
-#hint{flex:1;margin-right:auto}
-#work .ed-foot button{min-height:27px;padding:4px 8px}
+/* Zoom stays together with the insert tools, leaving the full lower edge for the time scale. */
+.editor-zoom{display:flex;align-items:center;gap:5px;margin-left:auto;flex:none;color:var(--muted);font-size:12px}
+.editor-zoom output{min-width:42px;text-align:center;font-variant-numeric:tabular-nums}
+#work .editor-zoom button{padding:4px 8px}
 #work #panel{flex-basis:338px;background:#fff;border-right:0;border-left:1px solid var(--line);padding:0;gap:0}
 .panelhead{padding:11px 14px;border-bottom:1px solid var(--line)}
 #inspector{padding:12px 14px}
@@ -91,10 +91,10 @@
 @media(max-width:1060px){#work #panel,#work #library{position:absolute;inset:0 0 0 auto;z-index:10;width:min(345px,94vw);box-shadow:-6px 0 26px #17303d19}
 #work #library{inset:0 auto 0 0;width:min(255px,85vw)}
 #work .ed-head{gap:4px;padding:5px}.ed-head strong{font-size:11px}
-#work .ed-head button,#work #inserts>button{font-size:11px;padding:4px 7px;min-height:29px}
+#work .ed-head button,#work #inserts>button,#work .editor-zoom button{font-size:11px;padding:4px 7px;min-height:29px}
 #inserts{gap:4px;padding:5px}#work #saving{font-size:10px}
 #work #entries{padding-top:2px}}
-@media(max-width:620px){#hint{display:none}#work .ed-foot{justify-content:center}#work .home{font-size:13px}#work #saving{max-width:42vw}#work .ed-head strong{display:none}}
+@media(max-width:620px){.editor-zoom{margin-left:0}#work .home{font-size:13px}#work #saving{max-width:42vw}#work .ed-head strong{display:none}}
 #work .item .resize-grip{transform:scale(min(1, var(--inverse-scale,1)));transform-origin:bottom right;position:absolute;bottom:0;right:0;display:block;line-height:16px;font-size:15px;padding:2px 3px;color:var(--main);background:#ffffffdf;cursor:nwse-resize;pointer-events:auto}
  #work .item.original-file .resize-grip{left:100%;top:100%;bottom:auto;right:auto;transform-origin:top left}
 .duration{position:absolute;height:4px;border-radius:2px;opacity:.7}

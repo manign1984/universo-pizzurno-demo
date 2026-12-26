@@ -5,8 +5,8 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Editor local · Universo Pizzurno</title>
-<link rel="stylesheet" href="styles.css?v=0.5.3">
-<link rel="stylesheet" href="editor.css?v=0.5.3">
+<link rel="stylesheet" href="styles.css?v=0.5.4">
+<link rel="stylesheet" href="editor.css?v=0.5.4">
 </head>
 <body id="work">
 <header class="ed-head">
@@ -15,7 +15,7 @@
 <button id="undo" title="Deshacer (Ctrl + Z)" aria-label="Deshacer" disabled>↶</button>
 <button id="redo" title="Rehacer (Ctrl + Mayús + Z)" aria-label="Rehacer" disabled>↷</button>
 <span id="saving" role="status">Abriendo…</span>
-<button id="backup">Descargar copia</button>
+<button id="backup" title="Descargar una copia de las fichas, notas y archivos locales">Descargar copia</button>
 <button id="restore">Abrir copia</button><input id="jsonFile" type="file" accept=".json" hidden>
 <button id="history">Historial</button><button id="style">Estilo</button>
 </header>
@@ -25,17 +25,20 @@
 <input type="search" id="find" placeholder="Buscar en el borrador" aria-label="Buscar en el borrador">
 <select id="scope" aria-label="Filtrar biblioteca"><option value="">Todos los elementos</option><option value="undated">Fichas sin fecha</option></select>
 <div id="entries"></div>
-<footer>Solo en este navegador. Descargá una copia para conservar tus fichas, notas y archivos.</footer>
 </aside>
 <section class="desk">
 <nav id="inserts" aria-label="Insertar en el borrador">
 <button id="toggleLib" aria-label="Mostrar u ocultar biblioteca" title="Biblioteca">☰</button>
-<button id="newRecord" class="primary" aria-expanded="false">＋ Ficha ▾</button>
+<button id="newRecord" aria-expanded="false" aria-controls="kinds" aria-pressed="false">＋ Ficha ▾</button>
 <button data-kind="fuente">Fuente</button><button data-kind="vinculo">Vínculo</button>
 <button data-kind="texto">Texto</button><button data-kind="forma">Forma</button>
 <button data-kind="marco">Marco</button><button data-kind="medio">Medios</button>
 <button data-kind="nota">Nota</button>
 <div id="kinds" hidden><button data-kind="persona">Persona</button><button data-kind="institucion">Institución</button><button data-kind="suceso">Acontecimiento</button></div>
+<div class="editor-zoom" role="group" aria-label="Controles de zoom">
+<button id="less" aria-label="Alejar">−</button><output id="zoomValue" aria-label="Nivel de zoom">100%</output><button id="more" aria-label="Acercar">+</button><button id="general">Vista general</button>
+</div>
+<span id="sceneZone" hidden></span><span id="sceneLevel" hidden></span><span id="sceneInstructions" hidden></span>
 </nav>
 <div class="zoom-stage" id="zoomStage" tabindex="0" aria-label="Lienzo de edición. Arrastrá el fondo para desplazarte.">
   <div class="scene-background" aria-hidden="true"></div><div class="scene-content"></div>
@@ -46,11 +49,6 @@
 <div id="sceneMinimap" class="scene-minimap time-ruler" tabindex="0" role="slider" aria-label="Escala temporal" aria-valuemin="1865" aria-valuemax="1942" aria-valuenow="1904">
 <div class="mini-grid" aria-hidden="true"></div><div class="ruler-ticks" aria-hidden="true"></div>
 </div></div>
-<div class="ed-foot">
-<span id="hint">Elegí una herramienta o hacé doble clic en el lienzo para crear texto.</span>
-<span id="sceneZone" hidden></span><span id="sceneLevel" hidden></span><span id="sceneInstructions" hidden></span>
-<button id="less" aria-label="Alejar">−</button><output id="zoomValue">100%</output><button id="more" aria-label="Acercar">+</button><button id="general">Vista general</button>
-</div>
 </section>
 <aside id="panel" hidden>
 <div class="panelhead"><h2 id="panelTitle"></h2><button id="close" aria-label="Cerrar panel">×</button></div>
@@ -60,6 +58,6 @@
 <dialog id="viewer"><div class="panelhead"><h2 id="viewerTitle"></h2><button id="dismiss" aria-label="Cerrar visor">×</button></div><div id="viewContent"></div></dialog>
 <div id="alert" role="alert" hidden></div>
 <script src="world.js?v=0.4.4"></script><script src="camera.js?v=0.4.4"></script>
-<script src="biography.js?v=0.4.4"></script><script src="canvas.js?v=0.4.4"></script>
-<script src="draft.js?v=0.5.3"></script><script src="editor.js?v=0.5.3"></script>
+<script src="biography.js?v=0.4.4"></script><script src="canvas.js?v=0.5.4"></script>
+<script src="draft.js?v=0.5.4"></script><script src="editor.js?v=0.5.4"></script>
 </body></html>

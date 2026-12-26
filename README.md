@@ -1,8 +1,9 @@
 # Universo Pizzurno · versión pública de desarrollo
 
-Prototipo 0.5.3 de una cronología espacial interactiva centrada en Pablo Antonio Pizzurno. Se han retirado todos los registros de ejemplo: el lienzo parte vacío, salvo por el eje biográfico basado en las fechas públicas de nacimiento y fallecimiento. Solo se incorporarán registros documentados cuya publicación se autorice.
+Prototipo 0.5.4 de una cronología espacial interactiva centrada en Pablo Antonio Pizzurno. Se han retirado todos los registros de ejemplo: el lienzo parte vacío, salvo por el eje biográfico basado en las fechas públicas de nacimiento y fallecimiento. Solo se incorporarán registros documentados cuya publicación se autorice.
 
 ## Edición local
+La herramienta activa se identifica con el relleno de color de la barra superior, que también contiene los controles de zoom. El borde inferior queda reservado para la escala temporal. Los extremos del eje biográfico se identifican únicamente por las edades 0 y 74.
 Abrí **Editar** desde la cronología, o `editor.html`. La aplicación inicia un borrador local vacío. Podés guardar fichas de personas, instituciones y acontecimientos, crear fuentes con sus referencias y documentos, y seleccionar los extremos de un vínculo. Se puede empezar por la fuente y reutilizarla después. Una ficha por revisar puede estar incompleta. El guardado de una ficha marcada como documentada pide una referencia, una fuente, un enlace o un adjunto. Esta comprobación no evalúa su validez histórica.
 
 - Guardá cada formulario con el botón correspondiente. El borrador se almacena en IndexedDB en el perfil actual del navegador. La aplicación guarda hasta 30 cambios previos. Moverse a un cambio anterior y editar desde allí reemplaza los pasos posteriores. Evitá editar el mismo borrador en varias pestañas.

@@ -8,11 +8,18 @@ let db,rev=0,dirty=false,saving=false,failed=false,ready=false,selected="",files
 const doc=()=>history[cursor].doc,items=()=>doc().items,find=id=>items().find(r=>r.id===id),tone=r=>r.color||doc().colors[r.type];
 const small=()=>matchMedia("(max-width:1060px)").matches;
 const storageKey="universo-pizzurno-editor-v1";
-let timer,spacePan=false;
+let timer,spacePan=false,activeKind="";
 function notice(text){$("alert").textContent=text;$("alert").hidden=false;clearTimeout(timer);timer=setTimeout(()=>$("alert").hidden=true,5200)}
 function status(text,error=false){$("saving").textContent=text;$("saving").classList.toggle("error",error)}
 function leave(){return !busy&&(!dirty||confirm("¿Descartar los cambios sin guardar de este formulario?"))}
-function clearPanel(){$("hint").textContent="Elegí una herramienta o hacé doble clic en el lienzo para crear texto.";panel.hidden=true;dirty=false;selected="";tempFile=null;currentForm=null;inspector.replaceChildren()}
+function syncTool(){
+ const groupOpen=!$("kinds").hidden;
+ const groupSelected=groupOpen||["persona","institucion","suceso"].includes(activeKind);
+ const mark=(b,on)=>{b.classList.toggle("primary",on);b.setAttribute("aria-pressed",String(on))};
+ mark($("newRecord"),groupSelected);
+ for(const b of document.querySelectorAll("#inserts > button[data-kind]"))mark(b,!groupOpen&&b.dataset.kind===activeKind);
+}
+function clearPanel(){panel.hidden=true;dirty=false;selected="";activeKind="";tempFile=null;currentForm=null;inspector.replaceChildren();syncTool()}
 function close(){if(leave()){clearPanel();refresh()}}
 function mount(title){
  panel.hidden=false;$("panelTitle").textContent=title;inspector.replaceChildren();inspector.scrollTop=0;
@@ -391,6 +398,7 @@ function edit(r,focus=false){
  if(!r||!leave())return;
  clearPanel();const exists=!!find(r.id);selected=r.id;
  const type=r.type,structured=D.kind(r);
+ activeKind=type;syncTool();
  const f=formFor((exists?"":"Crear ")+K[type],v=>{
    let item={...r,...v};
    if(!item.title)throw Error("Completá el nombre o el título.");
@@ -479,7 +487,6 @@ function edit(r,focus=false){
    const preview=$("objects").querySelector('[data-id="'+r.id+'"] strong');
    if(preview)preview.textContent=f.elements.title.value;
  };
- $("hint").textContent=exists?(r.locked?"Elemento bloqueado.":structured?"La fecha fija la posición horizontal · Supr para eliminar · Espacio + arrastre para recorrer.":"Arrastrá para mover · Esquina para redimensionar · Supr para eliminar · Espacio + arrastre para recorrer."):"Guardá el formulario para incorporar el elemento al borrador.";
  if(focus)focusItem(r,true);refresh();
 }
 function styles(){
@@ -524,13 +531,14 @@ for(const [type,label] of Object.entries(K))$("scope").add(new Option(label,type
 $("close").onclick=close;
 $("toggleLib").onclick=()=>$("library").hidden=!$("library").hidden;
 $("library").hidden=small();
-function menu(visible){$("kinds").hidden=!visible;$("newRecord").setAttribute("aria-expanded",String(visible))}
+function menu(visible){$("kinds").hidden=!visible;$("newRecord").setAttribute("aria-expanded",String(visible));syncTool()}
 $("newRecord").onclick=()=>menu($("kinds").hidden);
 document.addEventListener("pointerdown",e=>{
  if(!e.target.closest("#kinds,#newRecord"))menu(false);
  if(small()&&!e.target.closest("#library,#toggleLib"))$("library").hidden=true;
 });
 for(const b of document.querySelectorAll("[data-kind]"))b.onclick=()=>{menu(false);newItem(b.dataset.kind)};
+syncTool();
 $("less").onclick=()=>canvas.zoomBy(1/1.5);$("more").onclick=()=>canvas.zoomBy(1.5);$("general").onclick=()=>canvas.fit();
 stage.addEventListener("dblclick",e=>{
  e.stopImmediatePropagation();if(e.target.closest("button"))return;
