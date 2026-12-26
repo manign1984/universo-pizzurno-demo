@@ -109,7 +109,7 @@ const canvas=new TimelineCanvas(stage,{records:[],maxZoom:L.maxZoom,reference:{s
  if(document.activeElement!==$("zoomValue"))$("zoomValue").value=Number((z*100).toFixed(2));
  paint();
 }});
-for(const [id,key] of [["guideYears","years"],["guideMonths","calendarMonths"]]){const b=$(id);b.onclick=()=>{const on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",String(on));canvas.setGrid({[key]:on})};}
+for(const [id,key] of [["guideYears","years"],["guideMonths","calendarMonths"],["guideMinisters","ministers"]]){const b=$(id);b.onclick=()=>{const on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",String(on));canvas.setGrid({[key]:on})};}
 const point=r=>{const a=anchor(r);return a?canvas.project(a.x,a.y):null};
 const place=(el,x,y)=>Object.assign(el.style,{left:x+"px",top:y+"px"});
 const itemScale=r=>D.scaleOf(r,canvas.camera.z);
