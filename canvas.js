@@ -39,7 +39,6 @@ class TimelineCanvas {
     this.map = document.getElementById("sceneMinimap");
     this.mapGrid = this.map.querySelector(".mini-grid");
     this.rulerTicks = this.map.querySelector(".ruler-ticks");
-    this.mapReadout = document.getElementById("sceneRange");
     this.feedback = document.getElementById("sceneLevel");
     this.zoneLabel = document.getElementById("sceneZone");
     this.instructions = document.getElementById("sceneInstructions");
@@ -318,7 +317,7 @@ class TimelineCanvas {
   }
   key(e){
     if(e.key==="Escape"&&this.isMoving()){e.preventDefault();this.stopAnimation();return}
-    const actions={ArrowLeft:()=>this.pan(120,0),ArrowRight:()=>this.pan(-120,0),ArrowUp:()=>this.pan(0,100),ArrowDown:()=>this.pan(0,-100),"+":()=>this.zoomBy(1.5),"=":()=>this.zoomBy(1.5),"-":()=>this.zoomBy(1/1.5),"0":()=>this.fit()};
+    const actions={ArrowLeft:()=>this.pan(120,0),ArrowRight:()=>this.pan(-120,0),ArrowUp:()=>this.pan(0,100),ArrowDown:()=>this.pan(0,-100),"+":()=>this.zoomBy(1.5),"=":()=>this.zoomBy(1.5),"-":()=>this.zoomBy(1/1.5),"0":()=>this.fit(),"e":()=>this.centerEgo(),"E":()=>this.centerEgo()};
     if(actions[e.key]){e.preventDefault();actions[e.key]()}
   }
   schedule(){if(!this.frame)this.frame=requestAnimationFrame(()=>{this.frame=0;this.draw()})}
@@ -557,7 +556,6 @@ class TimelineCanvas {
     const last=Math.min(this.maxYear*12-1,Math.max(first,Math.ceil(hi*12-1e-7)-1));
     const dateString=n=>this.monthNames[n%12]+" "+Math.floor(n/12);
     const range=scale.months?dateString(first)+" – "+dateString(last):Math.floor(first/12)+"–"+Math.floor(last/12);
-    this.mapReadout.textContent=range;
     this.map.setAttribute("aria-valuetext",range);
     this.map.setAttribute("aria-valuenow",String(Math.max(this.minYear,Math.min(this.maxYear-1,Math.floor(this.camera.x)))));
   }

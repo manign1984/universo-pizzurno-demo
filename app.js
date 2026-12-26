@@ -132,10 +132,8 @@ function updateGrid(){
 for(const id of ["gridEnabled","gridTime","gridVertical","gridWeight"])$(id).addEventListener("change",updateGrid);
 document.addEventListener("pointerdown",e=>{if($("gridSettings").open&&!$("gridSettings").contains(e.target))$("gridSettings").open=false});
 $("gridSettings").addEventListener("keydown",e=>{if(e.key==="Escape"&&$("gridSettings").open){e.stopPropagation();$("gridSettings").open=false;$("gridSettings").querySelector("summary").focus()}});
-$("centerEgo").onclick=()=>canvas?.centerEgo();
 $("canvasView").onclick=()=>{state.view="canvas";state.mode="dated";state.zoom=1;render(true)};
 $("tableView").onclick=()=>{state.view="table";state.mode="dated";state.zoom=1;render(true)};
-for(const [id,dx,dy] of [["panLeft",135,0],["panRight",-135,0],["panUp",0,110],["panDown",0,-110]])$(id).onclick=()=>canvas?.pan(dx,dy);
 const surface=document.querySelector(".surface");
 function toggleExpanded(force){
   const enabled=force??!surface.classList.contains("is-expanded");

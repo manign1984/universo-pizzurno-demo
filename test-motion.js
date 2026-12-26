@@ -128,4 +128,9 @@ point=ctrl.project(anchor.x,anchor.y);
 check(()=>{near(point.x,x);near(point.y,y)});
 advance(120);
 check(()=>{near(ctrl.camera.z,10);const p=ctrl.project(anchor.x,anchor.y);near(p.x,x);near(p.y,y)});
+// The former center button is now a canvas/ruler keyboard shortcut.
+ctrl.engine.setPose({x:1904,y:190,z:5});
+const beforeCenter={...ctrl.camera};let prevented=false;
+ctrl.key({key:"e",preventDefault(){prevented=true}});
+check(()=>{assert.equal(prevented,true);near(ctrl.camera.x,beforeCenter.x);near(ctrl.camera.z,beforeCenter.z);near(ctrl.camera.y,ctrl.world.middle)});
 console.log("OK:",count,"comprobaciones de rutas, fases, límites, anclaje, movimiento reducido y cancelación.");

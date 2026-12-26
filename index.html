@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Universo Pizzurno — Cronología biográfica</title>
 <meta name="robots" content="noindex, nofollow">
-<link rel="stylesheet" href="styles.css?v=0.4.2">
+<link rel="stylesheet" href="styles.css?v=0.4.3">
 </head>
 <body>
 <header class="mast">
@@ -49,19 +49,15 @@
       <div class="stats" id="stats" aria-live="polite"></div>
     </div>
     <section class="canvas-shell" id="canvasShell" aria-label="Lienzo temporal con acercamiento semántico">
-      <div class="zoom-stage" id="zoomStage" tabindex="0" aria-label="Lienzo temporal. Usá las flechas para recorrer, más y menos para acercar y alejar, y 0 para vista general. Escape detiene un recorrido automático.">
+      <div class="zoom-stage" id="zoomStage" tabindex="0" aria-label="Lienzo temporal. Usá las flechas para recorrer, más y menos para acercar y alejar, 0 para vista general y E para centrar el eje biográfico. Escape detiene un recorrido automático.">
         <div class="scene-background" aria-hidden="true"></div>
         <div class="scene-content"></div>
         <div class="scene-empty" hidden></div>
       </div>
       <div class="scene-navigation">
-        <div id="sceneMinimap" class="scene-minimap time-ruler" tabindex="0" role="slider" aria-label="Escala temporal: arrastrá para recorrer y usá la rueda o las teclas más y menos para acercarte y alejarte" aria-valuemin="1865" aria-valuemax="1942" aria-valuenow="1904">
+        <div id="sceneMinimap" class="scene-minimap time-ruler" tabindex="0" role="slider" aria-label="Escala temporal: arrastrá para recorrer y usá la rueda o las teclas más y menos para acercarte y alejarte; E centra el eje biográfico" aria-valuemin="1865" aria-valuemax="1942" aria-valuenow="1904">
           <div class="mini-grid" aria-hidden="true"></div>
           <div class="ruler-ticks" aria-hidden="true"></div>
-        </div>
-        <div class="scene-navigation-controls">
-          <div class="map-heading"><span>Período visible</span><strong id="sceneRange">1865–1942</strong></div>
-          <div class="scene-pan" aria-label="Desplazar el lienzo"><button id="centerEgo" type="button" title="Centrar el eje de Pizzurno sin cambiar la fecha ni el zoom" aria-label="Centrar eje de Pizzurno">Centrar eje</button><button id="panLeft" aria-label="Desplazar a la izquierda" title="Izquierda">←</button><button id="panUp" aria-label="Desplazar hacia arriba" title="Arriba">↑</button><button id="panDown" aria-label="Desplazar hacia abajo" title="Abajo">↓</button><button id="panRight" aria-label="Desplazar a la derecha" title="Derecha">→</button></div>
         </div>
       </div>
     </section>
@@ -76,12 +72,12 @@
   <div class="drawer-top"><div><div id="drawerType" class="drawer-type"></div><h2 id="drawerTitle"></h2><p id="drawerSubtitle"></p></div><button class="close" type="button" id="closeDrawer" aria-label="Cerrar detalle">×</button></div>
   <div class="drawer-body" id="drawerBody"></div>
 </aside>
-<script src="data.js?v=0.4.2"></script>
-<script src="scene-layout.js?v=0.4.2"></script>
-<script src="world.js?v=0.4.2"></script>
-<script src="camera.js?v=0.4.2"></script>
-<script src="biography.js?v=0.4.2"></script>
-<script src="canvas.js?v=0.4.2"></script>
-<script src="app.js?v=0.4.2"></script>
+<script src="data.js?v=0.4.3"></script>
+<script src="scene-layout.js?v=0.4.3"></script>
+<script src="world.js?v=0.4.3"></script>
+<script src="camera.js?v=0.4.3"></script>
+<script src="biography.js?v=0.4.3"></script>
+<script src="canvas.js?v=0.4.3"></script>
+<script src="app.js?v=0.4.3"></script>
 </body>
 </html>
