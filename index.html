@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Universo Pizzurno — Demostración de la cronología</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="mast">
+  <div class="brand"><div class="brand-mark" aria-hidden="true">UP</div><div><div class="brand-name">Universo Pizzurno</div><div class="brand-sub">Atlas biográfico y redes de sociabilidad</div></div></div>
+  <span class="demo-label">Versión pública de desarrollo</span>
+</header>
+<main class="shell">
+  <div class="demo-notice" role="note"><strong>Datos de demostración.</strong> Las personas, instituciones, fechas y vínculos de ejemplo son ficticios. No representan hallazgos de la investigación.</div>
+  <section class="intro">
+    <div><div class="eyebrow">Cronología relacional</div><h1>Pablo Antonio Pizzurno</h1><p>Explorá el funcionamiento de la línea de tiempo de personas e instituciones mediante ejemplos ficticios.</p></div>
+    <div class="intro-meta"><strong>Prototipo 0.1</strong><br>Datos ficticios</div>
+  </section>
+  <section class="surface" aria-label="Explorador cronológico">
+    <div class="toolbar">
+      <label class="search"><input id="search" type="search" aria-label="Buscar personas o instituciones" placeholder="Buscar nombre, institución o tipo de vínculo…"></label>
+      <div class="segment" id="typeButtons" aria-label="Tipo de entidad">
+        <button type="button" data-type="all" class="active" aria-pressed="true">Todos</button>
+        <button type="button" data-type="persona" aria-pressed="false"><span class="dot"></span>Personas</button>
+        <button type="button" data-type="institución" aria-pressed="false"><span class="dot"></span>Instituciones</button>
+      </div>
+      <select id="period" aria-label="Período de visualización"><option value="all">Todo el período</option><option value="1880">1880–1889</option><option value="1890">1890–1899</option><option value="1900">1900–1909</option><option value="1910">1910–1919</option><option value="1920">1920–1929</option><option value="1930">1930–1939</option><option value="1940">1940–1942</option></select>
+      <select id="sort" aria-label="Orden de entidades"><option value="date">Orden temporal</option><option value="name">Orden alfabético</option></select>
+      <div class="spacer"></div><div class="zoom" aria-label="Acercamiento"><button id="minus" title="Alejar" aria-label="Alejar">−</button><span id="scaleLabel">100%</span><button id="plus" title="Acercar" aria-label="Acercar">+</button></div>
+      <button class="ghost" id="reset" type="button">Restablecer</button>
+    </div>
+    <div class="modebar">
+      <div class="tabs" role="tablist"><button class="active" id="datedBtn" type="button" role="tab" aria-selected="true">Con fechas <span class="c" id="datedCount"></span></button><button id="undatedBtn" type="button" role="tab" aria-selected="false">Sin fecha ubicable <span class="c" id="undatedCount"></span></button></div>
+      <div class="stats" id="stats" aria-live="polite"></div>
+    </div>
+    <div class="overview" id="overview"><div class="overview-label">Registros por año<small>Seleccioná un año para explorar su década</small></div><div class="overview-area"><div class="histogram" id="histogram"></div><div class="hist-axis"><span>1880</span><span>1900</span><span>1920</span><span>1942</span></div></div></div>
+    <div class="timeline-scroll" id="timelineScroll"><div class="time-grid" id="timeGrid"></div></div>
+    <div class="undated-list hidden" id="undatedList"></div>
+    <div class="legend" id="legend"><span><i class="lg-circle"></i> Persona</span><span><i class="lg-square"></i> Institución</span><span><i class="lg-bar"></i> Intervalo registrado</span><span><i class="lg-diamond"></i> Solo inicio o fin registrado</span><span><i class="lg-infer"></i> Vínculo inferido</span><span>La posición anual no indica un mes exacto.</span></div>
+  </section>
+  <footer class="footer"><span>Esta es una demostración técnica: no contiene registros ni fuentes de la investigación.</span><span>Vista pública · datos ficticios</span></footer>
+</main>
+<div class="drawer-overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" aria-label="Detalle documental" aria-hidden="true" role="dialog" aria-modal="true" inert>
+  <div class="drawer-top"><div><div id="drawerType" class="drawer-type"></div><h2 id="drawerTitle"></h2><p id="drawerSubtitle"></p></div><button class="close" type="button" id="closeDrawer" aria-label="Cerrar detalle">×</button></div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
