@@ -253,3 +253,5 @@ body{height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidd
   .toolbar .brand-name{font-size:14px;min-height:33px;padding:0 10px}
   .toolbar .search{width:auto;min-width:160px;flex:1 1 160px}
 }
+.toolbar .edit-link{background:#08777a;border:1px solid #09696a;color:white;text-decoration:none;display:inline-flex;align-items:center;gap:5px;padding-inline:13px}
+.toolbar .edit-link:hover{background:#095b5f}

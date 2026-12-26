@@ -1,0 +1,66 @@
+"use strict";
+const Draft=(()=>{
+ const types={persona:"Persona",institucion:"Institución",suceso:"Acontecimiento",fuente:"Fuente",vinculo:"Vínculo",texto:"Texto",forma:"Forma",marco:"Marco",medio:"Medios",nota:"Nota"};
+ const dated=["persona","institucion","suceso","fuente","vinculo"];
+ const theme={persona:"#08777a",institucion:"#a76418",suceso:"#65529a",fuente:"#576f87",vinculo:"#49677b",texto:"#173541",forma:"#4b8e92",marco:"#567289",medio:"#506577",nota:"#92651e",paper:"#ffffff"};
+ const uid=()=>crypto.randomUUID();
+ const blank=()=>({items:[],colors:{...theme},font:"Sistema"});
+ const fail=message=>{throw new Error(message)};
+ function date(value){
+   if(!value)return null;
+   const match=/^(\d{4})(?:-(\d\d)(?:-(\d\d))?)?$/.exec(value);
+   if(!match)fail("Usá AAAA, AAAA-MM o AAAA-MM-DD.");
+   const [,yy,mm,dd]=match,y=+yy,m=+mm,day=+dd;
+   if(y<1||mm&&(m<1||m>12)||dd&&(day<1||day>new Date(Date.UTC(y,m,0)).getUTCDate()))fail("La fecha no existe. Revisá el día y el mes.");
+   const lo=mm?y+(m-1)/12:y;
+   const x=dd?PizzurnoBiography.coordinate(y,m,day):lo+(mm?1/24:.5);
+   return {x,lo:dd?x:lo,hi:dd?x:lo+(mm?1/12:1)-1e-9};
+ }
+ const at=r=>date(r.start)?.x??date(r.end)?.x;
+ const onAxis=x=>x>=1865&&x<1943;
+ const kind=r=>dated.includes(r.type);
+ const assetOK=x=>typeof x==="string"&&/^data:(image\/(png|jpeg|webp)|application\/pdf);base64,[a-zA-Z0-9+/]+=*$/.test(x);
+ const color=x=>/^#[0-9A-Fa-f]{6}$/.test(x);
+ function validate(doc,files){
+   if(!doc||!Array.isArray(doc.items)||!doc.colors||!["Sistema","Serif","Monoespaciada"].includes(doc.font))fail("Formato de proyecto inválido.");
+   for(const key of Object.keys(theme))if(!color(doc.colors[key]))fail("Paleta inválida.");
+   const ids=new Map();
+   for(const r of doc.items){
+     if(!r||typeof r.id!=="string"||!/^[a-f0-9-]{36}$/.test(r.id)||ids.has(r.id)||!Object.hasOwn(types,r.type)||typeof r.title!=="string"||!r.title.trim())fail("Cada elemento debe tener un título y un identificador único.");
+     for(const [k,v] of Object.entries(r))if(!["string","boolean","number"].includes(typeof v))fail("Campo inválido en la copia.");
+     for(const k of ["title","start","end","url","body","notes","reference","source","media","file","from","to","shape","align","relation","page","certainty","caption","meta"])if(k in r&&typeof r[k]!=="string")fail("Revisá el campo "+k);
+     if(r.url&&!/^https?:\/\/[^\s]+$/i.test(r.url))fail("El enlace debe comenzar con https:// o http://");
+     if(r.color&&!color(r.color))fail("Color inválido.");
+     for(const [key,min,max] of [["x",1865,1943],["y",0,540],["w",45,700],["h",24,460],["size",10,50],["opacity",10,100],["stroke",1,8],["crop",100,400],["cropX",0,100],["cropY",0,100]])if(!Number.isFinite(r[key])||r[key]<min||r[key]>max)fail("Valor fuera de rango en "+key);
+     const a=date(r.start),b=date(r.end);if(a&&b&&a.lo>b.hi)fail("El final es anterior al inicio.");
+     if(r.file&&(!/^[a-f0-9-]{36}$/.test(r.file)||!assetOK(files[r.file])))fail("Falta un archivo o su formato no es compatible.");
+     ids.set(r.id,r);
+   }
+   for(const r of doc.items){
+     if(r.source&&(r.source===r.id||ids.get(r.source)?.type!=="fuente"))fail("Revisá la fuente vinculada.");
+     if(r.media&&ids.get(r.media)?.type!=="medio")fail("Revisá el recurso multimedia.");
+     if(r.type==="vinculo"){
+       if(!r.from||!r.to||r.from===r.to)fail("Elegí dos extremos distintos para el vínculo.");
+       for(const id of [r.from,r.to])if(id!=="ego"&&(!ids.has(id)||ids.get(id).type==="vinculo"))fail("El vínculo requiere dos elementos existentes.");
+     }
+   }
+   return doc;
+ }
+ function create(type,x,y){
+   const width={forma:128,marco:360,medio:200,texto:235,nota:192};
+   const height={forma:84,marco:205,medio:135,texto:62,nota:105};
+   return {id:uid(),type,title:"",x:Math.max(1865,Math.min(1942.99,x)),y:Math.max(0,Math.min(540,y)),w:width[type]||184,h:height[type]||89,size:type==="texto"?22:14,opacity:100,stroke:2,crop:100,cropX:50,cropY:50,shape:"Rectángulo",align:"Izquierda",from:"ego",to:"",start:"",end:"",certainty:"Por revisar",source:"",media:"",file:"",locked:false};
+ }
+ function bundle(doc,files){
+   const selected={};
+   for(const r of doc.items)if(r.file)selected[r.file]=files[r.file];
+   return {format:"universo-pizzurno/1",doc,files:selected};
+ }
+ function read(raw){
+   const data=JSON.parse(raw);
+   if(data?.format!=="universo-pizzurno/1"||!data.files||typeof data.files!=="object")fail("La copia no es de Universo Pizzurno.");
+   return bundle(validate(data.doc,data.files),data.files);
+ }
+ return {types,theme,blank,create,validate,read,bundle,uid,kind,date,at,onAxis};
+})();
+if(typeof module!=="undefined")module.exports=Draft;
