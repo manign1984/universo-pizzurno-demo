@@ -171,7 +171,26 @@ class TimelineCanvas {
   zoomAt(z,x,y,animate=false){
     z=Math.max(1,Math.min(this.maxZoom,z));
     const old=this.unproject(x,y),next=this.dimensions(z);
-    this.moveTo({z,x:old.x-(x-next.w/2)/next.sx,y:old.y-(y-this.axisH-next.bh/2)/next.sy},animate);
+    const target={z,x:old.x-(x-next.w/2)/next.sx,y:old.y-(y-this.axisH-next.bh/2)/next.sy};
+    // At semantic transitions, row packing changes. If a zoom would leave
+    // every card of the visible time slice off-screen vertically, bring
+    // the nearest one into view without changing the requested time/zoom.
+    if(z>this.camera.z&&this.level(z)>0)this.keepDetailsInView(target,next);
+    this.moveTo(target,animate);
+  }
+  keepDetailsInView(target,d){
+    const {layout}=this.layoutAt(target.z);
+    const left=target.x-d.w/(2*d.sx),right=target.x+d.w/(2*d.sx);
+    const candidates=layout.items.filter(item=>{
+      const half=item.w/(2*d.sx);
+      return item.x+half>=left&&item.x-half<=right;
+    });
+    if(!candidates.length)return;
+    const halfY=d.bh/(2*d.sy),top=target.y-halfY,bottom=target.y+halfY;
+    if(candidates.some(item=>item.y+item.h/d.sy>top&&item.y<bottom))return;
+    const center=item=>item.y+item.h/(2*d.sy);
+    candidates.sort((a,b)=>Math.abs(center(a)-target.y)-Math.abs(center(b)-target.y)||Math.abs(a.x-target.x)-Math.abs(b.x-target.x));
+    target.y=center(candidates[0]);
   }
   zoomBy(mult){const d=this.dimensions();this.zoomAt(this.camera.z*mult,d.w/2,this.axisH+d.bh/2,true)}
   setZoom(z){const d=this.dimensions();this.zoomAt(+z,d.w/2,this.axisH+d.bh/2,false)}
