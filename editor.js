@@ -122,11 +122,13 @@ function paint(){
    const label=button(r.title,()=>edit(r),"connector-label");place(label,(a.x+b.x)/2,(a.y+b.y)/2);label.style.setProperty("--tone",tone(r));f.append(label);
  }
  for(const {r,p} of mapped.values()){
-   if(!p||p.x < -r.w||p.y < -r.h||p.x>dims.w+r.w||p.y>dims.h+r.h)continue;
+   // Text may grow beyond its stored minimum height, so don't cull it vertically on that basis.
+   if(!p||p.x < -r.w||p.x>dims.w+r.w||(r.type!=="texto"&&(p.y < -r.h||p.y>dims.h+r.h)))continue;
    const b=button("",e=>{if(e.detail===0)edit(r)},"item "+r.type+(r.locked?" locked":""));
    place(b,p.x,p.y);b.dataset.id=r.id;b.title=r.title;b.setAttribute("aria-label",K[r.type]+" · "+r.title);b.setAttribute("aria-pressed",String(selected===r.id));
    b.style.setProperty("--tone",tone(r));
    Object.assign(b.style,{width:r.w+"px",height:r.h+"px",opacity:r.opacity/100,fontSize:r.size+"px",fontFamily:font(),color:tone(r),textAlign:({Centro:"center",Derecha:"right"}[r.align]||"left")});
+   if(r.type==="texto"){b.style.height="auto";b.style.minHeight=r.h+"px"}
    if(D.kind(r)&&r.start&&r.end&&r.start!==r.end){
      const end=canvas.project(D.date(r.end).x,r.y);
      const bar=make("span",null,"duration");place(bar,p.x,p.y+r.h/2+4);
@@ -384,7 +386,7 @@ function edit(r,focus=false){
  }
  const styleFields=[input({...r,color:tone(r)},"color","Color","color")];
  if(type!=="vinculo"){
-   styleFields.push(pair(input(r,"w","Ancho","number",[],{min:45,max:700}),input(r,"h","Alto","number",[],{min:24,max:460})),input(r,"opacity","Opacidad (%)","range",[],{min:10,max:100}));
+   styleFields.push(pair(input(r,"w","Ancho","number",[],{min:45,max:700}),input(r,"h",type==="texto"?"Alto mínimo":"Alto","number",[],{min:24,max:460})),input(r,"opacity","Opacidad (%)","range",[],{min:10,max:100}));
    if(!structured)styleFields.push(input(r,"align","Alineación","select",["Izquierda","Centro","Derecha"]));
  }
  if(["forma","marco","vinculo"].includes(type))styleFields.push(input(r,"stroke","Grosor","range",[],{min:1,max:8}));

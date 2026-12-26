@@ -38,6 +38,8 @@
 #work .item[aria-pressed=true]{outline:2px solid #0d8b90;outline-offset:3px}
 #work .item.locked{cursor:pointer}
 #work .item.texto{background:transparent;box-shadow:none;border:1px dashed transparent;padding:4px}
+/* Free text is not a preview card: respect every line and expand around the text. */
+#work .item.texto strong{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-wrap;overflow-wrap:anywhere;flex-shrink:0;min-width:0}
 #work .item.texto:hover{border-color:#96b6bd}
 #work .item.nota{background:#fff5d3;border:1px solid #ead697}
 #work .item.marco{background:transparent;border-style:dashed;box-shadow:none;justify-content:flex-start;pointer-events:none;padding:0}
