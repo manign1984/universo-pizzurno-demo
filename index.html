@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Universo Pizzurno — Demostración de la cronología</title>
 <meta name="robots" content="noindex, nofollow">
-<link rel="stylesheet" href="styles.css?v=0.2.3">
+<link rel="stylesheet" href="styles.css?v=0.2.4">
 </head>
 <body>
 <header class="mast">
@@ -23,7 +23,7 @@
       <select id="period" aria-label="Período de visualización"><option value="all">Todo el período</option><option value="1860">1865–1869</option><option value="1870">1870–1879</option><option value="1880">1880–1889</option><option value="1890">1890–1899</option><option value="1900">1900–1909</option><option value="1910">1910–1919</option><option value="1920">1920–1929</option><option value="1930">1930–1939</option><option value="1940">1940–1942</option></select>
       <select id="sort" class="hidden" aria-label="Orden de entidades"><option value="date">Orden temporal</option><option value="name">Orden alfabético</option></select>
       <div class="view-switch segment" role="group" aria-label="Modo de visualización"><button id="canvasView" class="active" aria-pressed="true">Lienzo</button><button id="tableView" aria-pressed="false">Tabla</button></div>
-      <div class="spacer"></div><div class="zoom" id="zoomControl" aria-label="Acercamiento"><button id="minus" title="Alejar" aria-label="Alejar">−</button><input type="range" id="zoomSlider" min="1" max="9" step="0.05" value="1" aria-label="Nivel de acercamiento"><span id="scaleLabel">100%</span><button id="plus" title="Acercar" aria-label="Acercar">+</button></div>
+      <div class="spacer"></div><div class="zoom" id="zoomControl" aria-label="Acercamiento"><button id="minus" title="Alejar" aria-label="Alejar">−</button><input type="range" id="zoomSlider" min="1" max="24" step="0.05" value="1" aria-label="Nivel de acercamiento"><span id="scaleLabel">100%</span><button id="plus" title="Acercar" aria-label="Acercar">+</button></div>
       <button class="ghost" id="fitView" title="Ver todo el período" type="button">Vista general</button><button class="ghost expand-view" id="expandView" title="Expandir lienzo" aria-label="Expandir lienzo" aria-pressed="false" type="button">⛶</button>
       <button class="ghost" id="reset" type="button">Restablecer</button>
     </div>
@@ -39,18 +39,17 @@
       <div class="zoom-stage" id="zoomStage" tabindex="0" aria-label="Lienzo temporal. Usá las flechas para recorrer, más y menos para acercar y alejar, y 0 para vista general.">
         <div class="scene-background" aria-hidden="true"></div>
         <div class="scene-content"></div>
-        <div class="scene-axis" aria-hidden="true"></div>
         <div class="scene-empty" hidden></div>
       </div>
       <div class="scene-navigation">
-        <div class="map-heading"><span>Período visible</span><strong id="sceneRange">1865–1942</strong></div>
-        <div class="mini-area">
-          <div id="sceneMinimap" class="scene-minimap" tabindex="0" role="slider" aria-label="Navegar por el tiempo" aria-valuemin="1865" aria-valuemax="1943" aria-valuenow="1904">
-            <div class="mini-grid"></div><div class="mini-window"></div>
-          </div>
-          <div class="mini-dates"><span>1865</span><span>1880</span><span>1900</span><span>1920</span><span>1942</span></div>
+        <div id="sceneMinimap" class="scene-minimap time-ruler" tabindex="0" role="slider" aria-label="Escala temporal: arrastrá para recorrer y usá la rueda o las teclas más y menos para acercarte y alejarte" aria-valuemin="1865" aria-valuemax="1942" aria-valuenow="1904">
+          <div class="mini-grid" aria-hidden="true"></div>
+          <div class="ruler-ticks" aria-hidden="true"></div>
         </div>
-        <div class="scene-pan" aria-label="Desplazar el lienzo"><button id="panLeft" aria-label="Desplazar a la izquierda" title="Izquierda">←</button><button id="panUp" aria-label="Desplazar hacia arriba" title="Arriba">↑</button><button id="panDown" aria-label="Desplazar hacia abajo" title="Abajo">↓</button><button id="panRight" aria-label="Desplazar a la derecha" title="Derecha">→</button></div>
+        <div class="scene-navigation-controls">
+          <div class="map-heading"><span>Período visible</span><strong id="sceneRange">1865–1942</strong></div>
+          <div class="scene-pan" aria-label="Desplazar el lienzo"><button id="panLeft" aria-label="Desplazar a la izquierda" title="Izquierda">←</button><button id="panUp" aria-label="Desplazar hacia arriba" title="Arriba">↑</button><button id="panDown" aria-label="Desplazar hacia abajo" title="Abajo">↓</button><button id="panRight" aria-label="Desplazar a la derecha" title="Derecha">→</button></div>
+        </div>
       </div>
     </section>
     <div class="overview hidden" id="overview"><div class="overview-label">Registros por año<small>Seleccioná un año para explorar su década</small></div><div class="overview-area"><div class="histogram" id="histogram"></div><div class="hist-axis"><span>1865</span><span>1890</span><span>1915</span><span>1942</span></div></div></div>
@@ -65,7 +64,7 @@
   <div class="drawer-body" id="drawerBody"></div>
 </aside>
 <script src="data.js?v=0.1.0"></script>
-<script src="canvas.js?v=0.2.3"></script>
-<script src="app.js?v=0.2.3"></script>
+<script src="canvas.js?v=0.2.4"></script>
+<script src="app.js?v=0.2.4"></script>
 </body>
 </html>

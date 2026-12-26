@@ -39,7 +39,8 @@ function updateZoomControls(z,level){
   if(state.view!=="canvas"||state.mode!=="dated")return;
   $("scaleLabel").textContent=Math.round(z*100)+"%";
   $("zoomSlider").value=z;
-  $("minus").disabled=z<=1.0001;$("plus").disabled=z>=8.9999;
+  $("zoomSlider").setAttribute("aria-valuetext",Math.round(z*100)+"%");
+  $("minus").disabled=z<=1.0001;$("plus").disabled=z>=canvas.maxZoom-.0001;
 }
 function render(resetScroll=false){
   const sc=$("timelineScroll"),prev=sc.scrollLeft,prevY=sc.scrollTop;

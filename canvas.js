@@ -9,7 +9,9 @@ class TimelineCanvas {
     this.minYear = options.minYear ?? 1865;
     this.maxYear = options.maxYear ?? 1943;
     this.baseHeight = 540;
-    this.axisH = 46;
+    this.axisH = 0;
+    this.maxZoom = 24;
+    this.monthNames = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
     this.camera = { x: (this.minYear+this.maxYear)/2, y: this.baseHeight/2, z: 1 };
     this.records = [];
     this.period = "all";
@@ -21,14 +23,13 @@ class TimelineCanvas {
     this.layout = null;
     this.lastLevel = "";
     this.layers = {
-      axis: stage.querySelector(".scene-axis"),
       background: stage.querySelector(".scene-background"),
       content: stage.querySelector(".scene-content"),
       empty: stage.querySelector(".scene-empty")
     };
     this.map = document.getElementById("sceneMinimap");
     this.mapGrid = this.map.querySelector(".mini-grid");
-    this.mapWindow = this.map.querySelector(".mini-window");
+    this.rulerTicks = this.map.querySelector(".ruler-ticks");
     this.mapReadout = document.getElementById("sceneRange");
     this.feedback = document.getElementById("sceneLevel");
     this.zoneLabel = document.getElementById("sceneZone");
@@ -48,13 +49,40 @@ class TimelineCanvas {
     });
     this.stage.addEventListener("keydown",e=>this.key(e));
     this.map.addEventListener("pointerdown",e=>{
+      if(e.pointerType==="mouse"&&e.button!==0)return;
+      if(this.mapDrag)return;
+      if(this.animation){cancelAnimationFrame(this.animation);this.animation=0}
       this.map.setPointerCapture(e.pointerId);
-      this.mapPan(e); this.mapDragging=e.pointerId;
+      this.mapDrag={id:e.pointerId,start:e.clientX,last:e.clientX,moved:false};
     });
-    this.map.addEventListener("pointermove",e=>{if(this.mapDragging===e.pointerId)this.mapPan(e)});
-    const finishMini=e=>{if(this.mapDragging===e.pointerId)this.mapDragging=null};
+    this.map.addEventListener("pointermove",e=>{
+      const drag=this.mapDrag;
+      if(!drag||drag.id!==e.pointerId)return;
+      if(!drag.moved&&Math.abs(e.clientX-drag.start)<4)return;
+      drag.moved=true;this.map.classList.add("is-dragging");
+      this.pan(e.clientX-drag.last,0);drag.last=e.clientX;
+    });
+    const finishMini=e=>{
+      const drag=this.mapDrag;if(!drag||drag.id!==e.pointerId)return;
+      this.mapDrag=null;this.map.classList.remove("is-dragging");
+      if(e.type==="pointerup"&&!drag.moved){
+        const d=this.dimensions(),x=e.clientX-this.map.getBoundingClientRect().left;
+        this.moveTo({...this.camera,x:this.unproject(x,d.h/2,d).x},true);
+      }
+    };
     this.map.addEventListener("pointerup",finishMini);
     this.map.addEventListener("pointercancel",finishMini);
+    this.map.addEventListener("lostpointercapture",finishMini);
+    this.map.addEventListener("wheel",e=>{
+      e.preventDefault();
+      const d=this.dimensions();
+      const unit=e.deltaMode===1?16:e.deltaMode===2?d.h:1;
+      if(!e.ctrlKey&&(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)*1.1)){
+        this.pan(-(Math.abs(e.deltaX)>0?e.deltaX:e.deltaY)*unit,0);return;
+      }
+      const x=e.clientX-this.map.getBoundingClientRect().left;
+      this.zoomAt(this.camera.z*Math.exp(-Math.max(-280,Math.min(280,e.deltaY*unit))*.0025),x,d.h/2,false);
+    },{passive:false});
     this.map.addEventListener("keydown",e=>this.key(e));
     if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>{this.layout=null;this.schedule()}).observe(stage);
   }
@@ -62,7 +90,7 @@ class TimelineCanvas {
     const w=this.stage.clientWidth,h=this.stage.clientHeight;
     const pad=Math.min(76,Math.max(24,w*.058));
     const bh=Math.max(100,h-this.axisH);
-    return {w,h,bh,sx:Math.max(1,(w-pad*2)/(this.maxYear-this.minYear))*z,sy:bh/this.baseHeight*z,pad};
+    return {w,h,bh,sx:Math.max(1,(w-pad*2)/(this.maxYear-this.minYear))*z,sy:bh/this.baseHeight*Math.min(z,9),pad};
   }
   level(z=this.camera.z){return z<1.75?0:z<4?1:2}
   levelName(z=this.camera.z){return ["Panorama","Exploración","Detalle"][this.level(z)]}
@@ -75,7 +103,7 @@ class TimelineCanvas {
     if(!d.w||!d.h)return;
     const l=this.layout ?? this.getLayout(d);
     const halfX=d.w/(2*d.sx), halfY=d.bh/(2*d.sy);
-    const padYear=Math.max(4,Math.min(10,(d.pad+20)/d.sx));
+    const padYear=Math.min(10,(d.pad+125)/d.sx);
     const lo=this.minYear-padYear,hi=this.maxYear+padYear;
     const clampMid=(v,a,b,half)=>b-a<=2*half?(a+b)/2:Math.max(a+half,Math.min(b-half,v));
     this.camera.x=clampMid(this.camera.x,lo,hi,halfX);
@@ -86,7 +114,6 @@ class TimelineCanvas {
     this.layout=null;
     const changed=this.period!==period;
     this.period=period;
-    this.drawMinimap();
     if(reset||changed){
       if(period!=="all"){
         const start=+period;
@@ -117,18 +144,18 @@ class TimelineCanvas {
   }
   focusRange(a,b,animate=true){
     const span=Math.max(4,b-a);
-    const z=Math.max(1,Math.min(9,(this.maxYear-this.minYear)/(span+5)*.87));
+    const z=Math.max(1,Math.min(this.maxZoom,(this.maxYear-this.minYear)/(span+5)*.87));
     const x=(a+b)/2, matches=this.records.filter(r=>this.start(r)<b&&this.end(r)>=a);
     this.moveTo({x,y:z===1?this.baseHeight/2:this.targetY(matches,z,x),z},animate);
   }
   focusNode(item){
     const z=this.camera.z;
-    const target=Math.min(9,Math.max(z<1.75?2.4:4.2,z*1.6));
+    const target=Math.min(this.maxZoom,Math.max(z<1.75?2.4:4.2,z*1.6));
     this.moveTo({x:item.x,y:this.targetY(item.records,target,item.x),z:target},true);
   }
   moveTo(target,animate=true){
     if(this.animation)cancelAnimationFrame(this.animation);
-    const source={...this.camera}; target.z=Math.max(1,Math.min(9,target.z));
+    const source={...this.camera}; target.z=Math.max(1,Math.min(this.maxZoom,target.z));
     if(!animate||window.matchMedia("(prefers-reduced-motion: reduce)").matches){
       this.camera={...target};this.layout=null;this.clamp();this.schedule();return;
     }
@@ -142,7 +169,7 @@ class TimelineCanvas {
     this.animation=requestAnimationFrame(tick);
   }
   zoomAt(z,x,y,animate=false){
-    z=Math.max(1,Math.min(9,z));
+    z=Math.max(1,Math.min(this.maxZoom,z));
     const old=this.unproject(x,y),next=this.dimensions(z);
     this.moveTo({z,x:old.x-(x-next.w/2)/next.sx,y:old.y-(y-this.axisH-next.bh/2)/next.sy},animate);
   }
@@ -192,11 +219,6 @@ class TimelineCanvas {
     if(this.dragged){this.suppressClick=true;setTimeout(()=>{this.suppressClick=false},260)}
     if(!this.pointers.size){this.stage.classList.remove("is-dragging");this.dragged=false}
     else for(const p of this.pointers.values()){p.startX=p.x;p.startY=p.y}
-  }
-  mapPan(e){
-    const r=this.map.getBoundingClientRect(),px=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));
-    const lo=this.minYear-6,hi=this.maxYear+6;
-    this.camera.x=lo+px*(hi-lo);this.clamp();this.schedule();
   }
   key(e){
     const actions={ArrowLeft:()=>this.pan(120,0),ArrowRight:()=>this.pan(-120,0),ArrowUp:()=>this.pan(0,100),ArrowDown:()=>this.pan(0,-100),"+":()=>this.zoomBy(1.5),"=":()=>this.zoomBy(1.5),"-":()=>this.zoomBy(1/1.5),"0":()=>this.fit()};
@@ -250,21 +272,13 @@ class TimelineCanvas {
     const d=this.dimensions();if(!d.w||!d.h)return;
     const l=this.getLayout(d);this.clamp();
     const v=this.edges(d),level=l.level;
-    const result=this.make("div","scene-nodes");const background=document.createDocumentFragment(),axis=document.createDocumentFragment();
-    // The timeline axis becomes finer as pixels per year increase.
-    const step=d.sx>=110?.25:d.sx>=45?1:d.sx>=18?2:5;
-    const first=Math.ceil(Math.max(this.minYear,v.left-step)/step)*step;
-    for(let year=first;year<=Math.min(this.maxYear-.001,v.right+step);year+=step){
-      const x=this.project(year,0,d).x;if(x<-5||x>d.w+5)continue;
-      const whole=Math.abs(year-Math.round(year))<.001;
-      const major=whole&&(Math.round(year)%10===0||step<=1);
-      const line=this.make("div","scene-gridline"+(major?" major":""));
-      this.position(line,{left:x,top:this.axisH,height:d.h-this.axisH});background.append(line);
-      if(whole||step===.25){
-        const label=whole?String(Math.round(year)):["ene","abr","jul","oct"][Math.round((year-Math.floor(year))*4)];
-        const tick=this.make("span","scene-tick"+(major?" major":""),label);
-        this.position(tick,{left:x,top:whole?8:24});axis.append(tick);
-      }
+    const result=this.make("div","scene-nodes");const background=document.createDocumentFragment();
+    // One adaptive ruler and the grid share the exact same projection.
+    const scale=this.timeScale(d.sx);
+    const ticks=this.timeTicks(v,scale,d);
+    for(const tick of ticks){
+      const line=this.make("div","scene-gridline"+(tick.major?" major":""));
+      this.position(line,{left:tick.x,top:0,height:d.h});background.append(line);
     }
     for(const band of l.bands){
       const a=this.project(0,band.top,d).y,b=this.project(0,band.bottom,d).y;
@@ -320,35 +334,86 @@ class TimelineCanvas {
       result.append(card);visible++;
     }
     this.layers.background.replaceChildren(background);
-    this.layers.axis.replaceChildren(axis);
     this.layers.content.replaceChildren(result);
     this.layers.empty.hidden=visible>0;
     this.layers.empty.textContent=this.records.length?"No hay registros en esta región. Arrastrá el lienzo o restablecé la vista.":"No hay registros con fechas que coincidan con los filtros.";
-    const lo=Math.max(this.minYear,Math.floor(v.left)),hi=Math.min(this.maxYear-1,Math.ceil(v.right)-1);
-    this.mapReadout.textContent=lo+"–"+Math.max(lo,hi);
+    this.drawRuler(v,scale,ticks,d);
     this.zoneLabel.textContent=this.levelName();
     if(this.lastLevel!==this.levelName()){
       this.feedback.textContent=["Decenios agrupados","Vínculos y fechas","Fichas individuales"][level];this.lastLevel=this.levelName();
     }
-    const mx0=this.minYear-6,mx1=this.maxYear+6;
-    const a=Math.max(0,Math.min(1,(v.left-mx0)/(mx1-mx0))),b=Math.max(0,Math.min(1,(v.right-mx0)/(mx1-mx0)));
-    this.mapWindow.style.left=(a*100)+"%";this.mapWindow.style.width=Math.max(1,(b-a)*100)+"%";
-    this.map.setAttribute("aria-valuetext",lo+" a "+hi);this.map.setAttribute("aria-valuenow",String(Math.max(this.minYear,Math.min(this.maxYear,Math.round(this.camera.x)))));
     this.opts.onZoom?.(this.camera.z,level);
   }
-  drawMinimap(){
-    const lo=this.minYear-6,hi=this.maxYear+6;
-    const f=document.createDocumentFragment();
+  timeScale(pxPerYear){
+    // Choose spacing by screen pixels, not by arbitrary zoom percentages.
+    // Monthly subdivisions start when individual marks are distinguishable.
+    if(pxPerYear>=84){
+      const monthSpacing=pxPerYear/12;
+      const labelEvery=[1,2,3,6,12].find(n=>n*monthSpacing>=31)??12;
+      return {months:true,tickMonths:1,labelMonths:labelEvery};
+    }
+    const labelYears=[1,2,5,10,20,50].find(n=>n*pxPerYear>=36)??50;
+    const tickYears=[1,2,5,10,20,50].find(n=>n*pxPerYear>=8)??50;
+    return {months:false,tickMonths:tickYears*12,labelMonths:labelYears*12};
+  }
+  timeTicks(v,scale,d){
+    // Integer month indices prevent accumulated fractional-year rounding.
+    const step=scale.tickMonths;
+    const first=Math.ceil(Math.max(this.minYear*12,v.left*12-1e-7)/step)*step;
+    const last=Math.min(this.maxYear*12-1,v.right*12+1e-7);
+    const ticks=[];
+    for(let month=first;month<=last;month+=step){
+      const year=Math.floor(month/12),m=month%12;
+      const x=this.project(month/12,0,d).x;
+      if(x<-.1||x>d.w+.1)continue;
+      const major=scale.months?m===0:month%scale.labelMonths===0;
+      ticks.push({x,year,m,major,
+        yearLabel:m===0&&(scale.months||major),
+        monthLabel:scale.months&&m%scale.labelMonths===0});
+    }
+    return ticks;
+  }
+  drawRuler(v,scale,ticks,d){
+    const f=document.createDocumentFragment(),marks=document.createDocumentFragment();
+    this.map.classList.toggle("monthly-scale",scale.months);
+    for(const tick of ticks){
+      const mark=this.make("span","ruler-mark"+(tick.major?" major":""));
+      this.position(mark,{left:tick.x});f.append(mark);
+      if(tick.yearLabel&&tick.x>=17&&tick.x<=d.w-17){
+        const label=this.make("span","ruler-year",String(tick.year));
+        this.position(label,{left:tick.x});f.append(label);
+      }
+      if(tick.monthLabel&&tick.x>=13&&tick.x<=d.w-13){
+        const label=this.make("span","ruler-month",this.monthNames[tick.m]);
+        this.position(label,{left:tick.x});f.append(label);
+      }
+    }
+    // Data marks follow the same coordinate system. Group by screen pixels
+    // when records overlap, preserving both colors and the data's precision.
     const counts=new Map();
     for(const r of this.records){
-      const yr=Math.floor(this.start(r));const key=yr+"/"+r.type;counts.set(key,(counts.get(key)||0)+1);
+      const date=r.a??r.b;if(!date)continue;
+      const x=this.project(date.x,0,d).x;
+      if(x<0||x>d.w)continue;
+      const bin=Math.floor(x/5),key=bin+"/"+r.type;
+      const current=counts.get(key)??{x,n:0,type:r.type};
+      current.n++;counts.set(key,current);
     }
-    const max=Math.max(1,...counts.values());
-    for(const [key,n] of counts){
-      const [year,type]=key.split("/");const bar=this.make("span","mini-point "+(type==="persona"?"people":"institutions"));
-      bar.style.left=((+year-lo)/(hi-lo)*100)+"%";bar.style.height=(25+70*n/max)+"%";f.append(bar);
+    const max=Math.max(1,...[...counts.values()].map(n=>n.n));
+    for(const {x,n,type} of counts.values()){
+      const mark=this.make("span","mini-point "+(type==="persona"?"people":"institutions"));
+      this.position(mark,{left:x,height:2+3*n/max});marks.append(mark);
     }
-    this.mapGrid.replaceChildren(f);
+    this.rulerTicks.replaceChildren(f);
+    this.mapGrid.replaceChildren(marks);
+    const lo=Math.max(this.minYear,v.left),hi=Math.min(this.maxYear,v.right);
+    const first=Math.max(this.minYear*12,Math.floor(lo*12+1e-7));
+    const last=Math.min(this.maxYear*12-1,Math.max(first,Math.ceil(hi*12-1e-7)-1));
+    const dateString=n=>this.monthNames[n%12]+" "+Math.floor(n/12);
+    const range=scale.months?dateString(first)+" – "+dateString(last):Math.floor(first/12)+"–"+Math.floor(last/12);
+    this.mapReadout.textContent=range;
+    this.map.setAttribute("aria-valuetext",range);
+    this.map.setAttribute("aria-valuenow",String(Math.max(this.minYear,Math.min(this.maxYear-1,Math.floor(this.camera.x)))));
   }
 }
 window.TimelineCanvas=TimelineCanvas;
