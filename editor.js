@@ -441,12 +441,22 @@ function update(r,label){
  const next=items().map(x=>x.id===r.id?r:x);
  commit({...doc(),items:next},label+" · "+r.title,r.id);edit(r);
 }
+function confirmRemoval(r,action){
+ const dialog=$("deleteDialog"),preview=$("deletePreview");
+ const title=(r.title||"Texto nuevo").trim().replace(/\s+/g," ");
+ preview.textContent=title.length>160?title.slice(0,157)+"…":title;
+ $("deleteKind").textContent="¿Querés eliminar este elemento ("+K[r.type]+") del lienzo?";
+ dialog.returnValue="cancel";
+ dialog.onclose=()=>{if(dialog.returnValue==="delete")action();stage.focus({preventScroll:true})};
+ dialog.showModal();
+ $("deleteCancel").focus();
+}
 function remove(r){
  if(!r||!leave())return;
  if(r.locked){notice("Desbloqueá el elemento antes de eliminarlo.");return}
  const refs=items().filter(x=>x.media===r.id||x.source===r.id||x.type==="vinculo"&&(x.from===r.id||x.to===r.id));
  if(refs.length){notice("Antes de eliminar, revisá las referencias en "+refs.map(x=>x.title).join(", "));return}
- if(confirm("¿Eliminar «"+r.title+"» del borrador?"))commit({...doc(),items:items().filter(x=>x.id!==r.id)},"Eliminar · "+r.title);
+ confirmRemoval(r,()=>{const current=find(r.id);if(current&&!current.locked)commit({...doc(),items:items().filter(x=>x.id!==r.id)},"Eliminar · "+r.title)});
 }
 function duplicate(r){
  if(!leave())return;
@@ -714,7 +724,7 @@ $("textProperties").onclick=()=>{const r=finishText();if(r)edit(r,false,true)};
 $("textDelete").onclick=()=>{
  if(!textSession)return;
  if(textSession.original){const r=finishText();if(r)remove(r)}
- else if(confirm("¿Eliminar esta caja de texto?")){hideTextEditor();clearPanel();refresh();syncTextPending()}
+ else confirmRemoval(textSession.item,()=>{hideTextEditor();clearPanel();refresh();syncTextPending()});
 };
 $("textDone").onclick=()=>{finishText();stage.focus({preventScroll:true})};
 $("textMove").onpointerdown=e=>startInlineDrag(e,false);
@@ -738,7 +748,7 @@ const typing=e=>e.target instanceof Element&&!!e.target.closest("input,textarea,
 const canvasKey=e=>e.target===document.body||stage.contains(e.target);
 function panMode(on){spacePan=on;stage.classList.toggle("space-pan",on)}
 document.addEventListener("keydown",e=>{
- if($("viewer").open)return;
+ if($("viewer").open||$("deleteDialog").open)return;
  if(textSession&&(e.key==="Escape"||((e.ctrlKey||e.metaKey)&&["Enter","s","S"].includes(e.key)))){
    if(e.isComposing)return;
    e.preventDefault();finishText();stage.focus({preventScroll:true});return;
