@@ -1,8 +1,8 @@
 "use strict";
 const D=window.PIZZURNO_DATA;
 const $=id=>document.getElementById(id);
-const state={type:"all",query:"",period:"all",sort:"date",mode:"dated",zoom:1,selected:null};
-const years=[1880,1942]; const maxYear=1942;
+const state={type:"all",query:"",period:"all",sort:"date",mode:"dated",view:"canvas",zoom:1,selected:null};
+const years=[1865,1942]; const maxYear=1942;
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const isDated=r=>!!(r.a||r.b);
@@ -34,11 +34,40 @@ for(const [y,rs2] of events){let one=rs2[0];let marker=el("button","marker "+(g.
 row.append(track);grid.append(row)}
 }
 function renderUndated(rs){const root=$("undatedList");root.replaceChildren();const gs=group(rs);if(!gs.length){root.append(el("div","empty","No hay registros sin fecha que coincidan con los filtros."));return}for(const g of gs){let b=el("button","undated-row");let name=el("div","name");name.append(el("span","node-icon "+g.type),el("span","",g.name));b.append(name,el("div","desc",g.records.length===1?g.records[0].kind+" · "+(g.records[0].start||g.records[0].end||"Sin fecha consignada"):countLabel(g.records.length,"registro sin fecha","registros sin fecha")),el("span","arrow","›"));b.onclick=()=>openDetails(g.records);root.append(b)}}
-function render(resetScroll=false){const sc=$("timelineScroll");const prev=sc.scrollLeft,prevY=sc.scrollTop;const base=baseFiltered(),dated=rangeFiltered(base),undated=base.filter(r=>!isDated(r));$("datedCount").textContent=dated.length;$("undatedCount").textContent=undated.length;const rs=state.mode==="dated"?dated:undated;const groups=group(rs);
-$("stats").innerHTML="<strong>"+groups.length+"</strong> "+(groups.length===1?"entidad":"entidades")+" <span>·</span> <strong>"+rs.length+"</strong> "+(rs.length===1?"registro":"registros");
-$("datedBtn").classList.toggle("active",state.mode==="dated");$("undatedBtn").classList.toggle("active",state.mode==="undated");$("datedBtn").setAttribute("aria-selected",state.mode==="dated");$("undatedBtn").setAttribute("aria-selected",state.mode==="undated");
-for(const id of ["overview","timelineScroll","legend"]){$(id).classList.toggle("hidden",state.mode!=="dated")}$("undatedList").classList.toggle("hidden",state.mode==="dated");$("period").disabled=state.mode!=="dated";$("minus").disabled=state.mode!=="dated"||state.zoom<=1;$("plus").disabled=state.mode!=="dated"||state.zoom>=4;
-if(state.mode==="dated"){renderHistogram(base);renderTimeline(rs);if(resetScroll){sc.scrollLeft=0;sc.scrollTop=0}else{sc.scrollLeft=prev;sc.scrollTop=prevY}}else renderUndated(rs);
+let canvas=null;
+function updateZoomControls(z,level){
+  if(state.view!=="canvas"||state.mode!=="dated")return;
+  $("scaleLabel").textContent=Math.round(z*100)+"%";
+  $("zoomSlider").value=z;
+  $("minus").disabled=z<=1.0001;$("plus").disabled=z>=8.9999;
+}
+function render(resetScroll=false){
+  const sc=$("timelineScroll"),prev=sc.scrollLeft,prevY=sc.scrollTop;
+  const base=baseFiltered(),dated=rangeFiltered(base),undated=base.filter(r=>!isDated(r));
+  $("datedCount").textContent=dated.length;$("undatedCount").textContent=undated.length;
+  const rs=state.mode==="dated"?dated:undated,groups=group(rs);
+  $("stats").innerHTML="<strong>"+groups.length+"</strong> "+(groups.length===1?"entidad":"entidades")+" <span>·</span> <strong>"+rs.length+"</strong> "+(rs.length===1?"registro":"registros");
+  $("datedBtn").classList.toggle("active",state.mode==="dated");$("undatedBtn").classList.toggle("active",state.mode==="undated");
+  $("datedBtn").setAttribute("aria-selected",state.mode==="dated");$("undatedBtn").setAttribute("aria-selected",state.mode==="undated");
+  const isTime=state.mode==="dated",isCanvas=isTime&&state.view==="canvas";
+  $("canvasShell").classList.toggle("hidden",!isCanvas);
+  $("overview").classList.toggle("hidden",!isTime||isCanvas);
+  $("timelineScroll").classList.toggle("hidden",!isTime||isCanvas);
+  $("legend").classList.toggle("hidden",!isTime);
+  $("undatedList").classList.toggle("hidden",isTime);
+  $("period").disabled=!isTime;$("sort").disabled=isCanvas;$("fitView").disabled=!isCanvas;$("zoomSlider").disabled=!isCanvas;
+  $("canvasView").classList.toggle("active",state.view==="canvas");$("tableView").classList.toggle("active",state.view==="table");
+  $("canvasView").setAttribute("aria-pressed",state.view==="canvas");$("tableView").setAttribute("aria-pressed",state.view==="table");
+  if(isCanvas){
+    if(!canvas)canvas=new window.TimelineCanvas($("zoomStage"),{minYear:1865,maxYear:1943,dateText,onOpen:openDetails,onZoom:updateZoomControls});
+    canvas.setRecords(dated,{reset:resetScroll,period:state.period,search:state.query});
+    updateZoomControls(canvas.camera.z,canvas.level());
+  }else if(isTime){
+    renderHistogram(base);renderTimeline(dated);
+    if(resetScroll){sc.scrollLeft=0;sc.scrollTop=0}else{sc.scrollLeft=prev;sc.scrollTop=prevY}
+  }else{
+    $("minus").disabled=true;$("plus").disabled=true;renderUndated(undated);
+  }
 }
 let focusBefore=null;
 function field(label,val){return val?'<div class="detail-field"><dt>'+safe(label)+'</dt><dd>'+safe(val)+'</dd></div>':""}
@@ -57,7 +86,23 @@ $("period").onchange=e=>{state.period=e.target.value;state.zoom=1;render(true)};
 $("sort").onchange=e=>{state.sort=e.target.value;render(true)};
 $("datedBtn").onclick=()=>{state.mode="dated";render(true)};$("undatedBtn").onclick=()=>{state.mode="undated";render(true)};
 function zoom(d){let old=state.zoom;const sc=$("timelineScroll");let left=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--left"))||288;const c=sc.scrollLeft+(sc.clientWidth-left)/2;state.zoom=Math.max(1,Math.min(4,state.zoom+d));render();sc.scrollLeft=Math.max(0,c/old*state.zoom-(sc.clientWidth-left)/2)}
-$("minus").onclick=()=>zoom(-.5);$("plus").onclick=()=>zoom(.5);
+$("minus").onclick=()=>state.view==="canvas"?canvas.zoomBy(1/1.5):zoom(-.5);
+$("plus").onclick=()=>state.view==="canvas"?canvas.zoomBy(1.5):zoom(.5);
+$("zoomSlider").oninput=e=>canvas?.setZoom(+e.target.value);
+$("fitView").onclick=()=>{state.period="all";$("period").value="all";render(true);};
+$("canvasView").onclick=()=>{state.view="canvas";state.mode="dated";state.zoom=1;render(true)};
+$("tableView").onclick=()=>{state.view="table";state.mode="dated";state.zoom=1;render(true)};
+for(const [id,dx,dy] of [["panLeft",135,0],["panRight",-135,0],["panUp",0,110],["panDown",0,-110]])$(id).onclick=()=>canvas?.pan(dx,dy);
+const surface=document.querySelector(".surface");
+function toggleExpanded(force){
+  const enabled=force??!surface.classList.contains("is-expanded");
+  surface.classList.toggle("is-expanded",enabled);document.body.classList.toggle("expanded-view",enabled);
+  $("expandView").setAttribute("aria-pressed",String(enabled));$("expandView").setAttribute("aria-label",enabled?"Salir del lienzo expandido":"Expandir lienzo");
+  $("expandView").title=enabled?"Salir del lienzo expandido":"Expandir lienzo";
+  setTimeout(()=>{if(state.view==="canvas"){canvas.layout=null;canvas.schedule()}else adjustWidth()},30);
+}
+$("expandView").onclick=()=>toggleExpanded();
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("drawer").classList.contains("open")&&surface.classList.contains("is-expanded"))toggleExpanded(false)});
 $("reset").onclick=()=>{state.type="all";state.query="";state.period="all";state.mode="dated";state.sort="date";state.zoom=1;$("search").value="";$("period").value="all";$("sort").value="date";document.querySelectorAll("#typeButtons button").forEach(b=>{const a=b.dataset.type==="all";b.classList.toggle("active",a);b.setAttribute("aria-pressed",a)});render(true)};
-let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(state.mode==="dated")render()},150)});
+let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(state.mode==="dated"&&state.view==="table")render()},150)});
 render(true);

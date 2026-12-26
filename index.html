@@ -14,8 +14,8 @@
 <main class="shell">
   <div class="demo-notice" role="note"><strong>Datos de demostración.</strong> Las personas, instituciones, fechas y vínculos de ejemplo son ficticios. No representan hallazgos de la investigación.</div>
   <section class="intro">
-    <div><div class="eyebrow">Cronología relacional</div><h1>Pablo Antonio Pizzurno</h1><p>Explorá el funcionamiento de la línea de tiempo de personas e instituciones mediante ejemplos ficticios.</p></div>
-    <div class="intro-meta"><strong>Prototipo 0.1</strong><br>Datos ficticios</div>
+    <div><div class="eyebrow">Cronología relacional</div><h1>Pablo Antonio Pizzurno</h1><p>Recorré la vida de Pizzurno en un lienzo temporal: alejate para ver el conjunto y acercate para descubrir los vínculos.</p></div>
+    <div class="intro-meta"><strong>Prototipo 0.2</strong><br>Datos ficticios</div>
   </section>
   <section class="surface" aria-label="Explorador cronológico">
     <div class="toolbar">
@@ -25,19 +25,43 @@
         <button type="button" data-type="persona" aria-pressed="false"><span class="dot"></span>Personas</button>
         <button type="button" data-type="institución" aria-pressed="false"><span class="dot"></span>Instituciones</button>
       </div>
-      <select id="period" aria-label="Período de visualización"><option value="all">Todo el período</option><option value="1880">1880–1889</option><option value="1890">1890–1899</option><option value="1900">1900–1909</option><option value="1910">1910–1919</option><option value="1920">1920–1929</option><option value="1930">1930–1939</option><option value="1940">1940–1942</option></select>
+      <select id="period" aria-label="Período de visualización"><option value="all">Todo el período</option><option value="1860">1865–1869</option><option value="1870">1870–1879</option><option value="1880">1880–1889</option><option value="1890">1890–1899</option><option value="1900">1900–1909</option><option value="1910">1910–1919</option><option value="1920">1920–1929</option><option value="1930">1930–1939</option><option value="1940">1940–1942</option></select>
       <select id="sort" aria-label="Orden de entidades"><option value="date">Orden temporal</option><option value="name">Orden alfabético</option></select>
-      <div class="spacer"></div><div class="zoom" aria-label="Acercamiento"><button id="minus" title="Alejar" aria-label="Alejar">−</button><span id="scaleLabel">100%</span><button id="plus" title="Acercar" aria-label="Acercar">+</button></div>
+      <div class="view-switch segment" role="group" aria-label="Modo de visualización"><button id="canvasView" class="active" aria-pressed="true">Lienzo</button><button id="tableView" aria-pressed="false">Tabla</button></div>
+      <div class="spacer"></div><div class="zoom" aria-label="Acercamiento"><button id="minus" title="Alejar" aria-label="Alejar">−</button><input type="range" id="zoomSlider" min="1" max="9" step="0.05" value="1" aria-label="Nivel de acercamiento"><span id="scaleLabel">100%</span><button id="plus" title="Acercar" aria-label="Acercar">+</button></div>
+      <button class="ghost" id="fitView" title="Ver todo el período" type="button">Vista general</button><button class="ghost expand-view" id="expandView" title="Expandir lienzo" aria-label="Expandir lienzo" aria-pressed="false" type="button">⛶</button>
       <button class="ghost" id="reset" type="button">Restablecer</button>
     </div>
     <div class="modebar">
       <div class="tabs" role="tablist"><button class="active" id="datedBtn" type="button" role="tab" aria-selected="true">Con fechas <span class="c" id="datedCount"></span></button><button id="undatedBtn" type="button" role="tab" aria-selected="false">Sin fecha ubicable <span class="c" id="undatedCount"></span></button></div>
       <div class="stats" id="stats" aria-live="polite"></div>
     </div>
-    <div class="overview" id="overview"><div class="overview-label">Registros por año<small>Seleccioná un año para explorar su década</small></div><div class="overview-area"><div class="histogram" id="histogram"></div><div class="hist-axis"><span>1880</span><span>1900</span><span>1920</span><span>1942</span></div></div></div>
-    <div class="timeline-scroll" id="timelineScroll"><div class="time-grid" id="timeGrid"></div></div>
+    <section class="canvas-shell" id="canvasShell" aria-label="Lienzo temporal con acercamiento semántico">
+      <header class="scene-topline">
+        <div class="scene-status"><span class="scene-mode" id="sceneZone">Panorama · 100%</span><span class="scene-separator"></span><span id="sceneLevel" aria-live="polite">Decenios agrupados</span></div>
+        <div class="scene-instructions">Arrastrá para recorrer <span>·</span> Rueda o pellizco para acercarte <span>·</span> Doble clic en el fondo</div>
+      </header>
+      <div class="zoom-stage" id="zoomStage" tabindex="0" aria-label="Lienzo temporal. Usá las flechas para recorrer, más y menos para acercar y alejar, y 0 para vista general.">
+        <div class="scene-background" aria-hidden="true"></div>
+        <div class="scene-content"></div>
+        <div class="scene-axis" aria-hidden="true"></div>
+        <div class="scene-empty" hidden></div>
+      </div>
+      <div class="scene-navigation">
+        <div class="map-heading"><span>Período visible</span><strong id="sceneRange">1865–1942</strong></div>
+        <div class="mini-area">
+          <div id="sceneMinimap" class="scene-minimap" tabindex="0" role="slider" aria-label="Navegar por el tiempo" aria-valuemin="1865" aria-valuemax="1943" aria-valuenow="1904">
+            <div class="mini-grid"></div><div class="mini-window"></div>
+          </div>
+          <div class="mini-dates"><span>1865</span><span>1880</span><span>1900</span><span>1920</span><span>1942</span></div>
+        </div>
+        <div class="scene-pan" aria-label="Desplazar el lienzo"><button id="panLeft" aria-label="Desplazar a la izquierda" title="Izquierda">←</button><button id="panUp" aria-label="Desplazar hacia arriba" title="Arriba">↑</button><button id="panDown" aria-label="Desplazar hacia abajo" title="Abajo">↓</button><button id="panRight" aria-label="Desplazar a la derecha" title="Derecha">→</button></div>
+      </div>
+    </section>
+    <div class="overview hidden" id="overview"><div class="overview-label">Registros por año<small>Seleccioná un año para explorar su década</small></div><div class="overview-area"><div class="histogram" id="histogram"></div><div class="hist-axis"><span>1865</span><span>1890</span><span>1915</span><span>1942</span></div></div></div>
+    <div class="timeline-scroll hidden" id="timelineScroll"><div class="time-grid" id="timeGrid"></div></div>
     <div class="undated-list hidden" id="undatedList"></div>
-    <div class="legend" id="legend"><span><i class="lg-circle"></i> Persona</span><span><i class="lg-square"></i> Institución</span><span><i class="lg-bar"></i> Intervalo registrado</span><span><i class="lg-diamond"></i> Solo inicio o fin registrado</span><span><i class="lg-infer"></i> Vínculo inferido</span><span>La posición anual no indica un mes exacto.</span></div>
+    <div class="legend" id="legend"><span><i class="lg-circle"></i> Persona</span><span><i class="lg-square"></i> Institución</span><span><i class="lg-bar"></i> Intervalo registrado</span><span><i class="lg-diamond"></i> Solo inicio o fin registrado</span><span><i class="lg-infer"></i> Vínculo inferido</span><span>Acercate para pasar de grupos a fichas individuales.</span></div>
   </section>
   <footer class="footer"><span>Esta es una demostración técnica: no contiene registros ni fuentes de la investigación.</span><span>Vista pública · datos ficticios</span></footer>
 </main>
@@ -47,6 +71,7 @@
   <div class="drawer-body" id="drawerBody"></div>
 </aside>
 <script src="data.js"></script>
+<script src="canvas.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

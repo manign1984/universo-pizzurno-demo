@@ -1,7 +1,19 @@
 # Universo Pizzurno · demostración pública
 
-Prototipo 0.1 de una cronología interactiva para explorar el diseño y la navegación. Se centra en Pablo Antonio Pizzurno; los registros de ejemplo (entidades, cronologías, vínculos y evidencia simulada) son **ficticios** y no constituyen hallazgos históricos.
+Prototipo 0.2 de una cronología espacial interactiva centrada en Pablo Antonio Pizzurno. Todos los registros de ejemplo (entidades, fechas, vínculos y evidencia simulada) son **ficticios** y no constituyen hallazgos históricos.
+
+## Exploración del lienzo
+
+- Arrastrá el lienzo en ambos ejes; la coordenada horizontal representa el tiempo.
+- Usá la rueda, el pellizco táctil, los botones de zoom o el deslizador para acercarte y alejarte.
+- El zoom semántico revela tres niveles: décadas agrupadas, vínculos y fechas, y fichas individuales con una breve descripción. Las cantidades agrupadas no miden relevancia histórica.
+- Seleccioná un grupo para enfocar sus registros o una ficha individual para abrir el detalle.
+- El navegador inferior indica el período visible y permite desplazarte. Las flechas del teclado también funcionan sobre el lienzo; +, - y 0 controlan el zoom.
+- La vista de tabla anterior y los registros sin fecha siguen disponibles.
+- El modo expandido permite utilizar una superficie mayor.
 
 La versión de investigación y sus fuentes permanecen separadas y privadas. No se han copiado registros de la investigación ni enlaces a sus planillas.
 
-Abrí `index.html` en un navegador o visitá el sitio de GitHub Pages. No requiere dependencias. Los archivos de interfaz son `index.html`, `styles.css`, `app.js` y `data.js` (datos sintéticos).
+## Archivos
+
+Abrí `index.html` en un navegador o visitá el sitio de GitHub Pages. No requiere dependencias. Los archivos son `index.html`, `styles.css`, `app.js` (filtros, tabla y fichas), `canvas.js` (cámara y lienzo bidimensional) y `data.js` (datos sintéticos).
