@@ -157,3 +157,7 @@
 #work .editor-calendar-guide{position:absolute;width:0;pointer-events:none;border-left:1px solid rgba(83,97,106,.25)}
 #work .editor-calendar-guide.monthly{border-left:1px dotted rgba(83,97,106,.18)}
 #work #inserts .guide-toggle[aria-pressed=true]{background:#e0efef;border-color:#488e91;color:#17666a}
+
+/* Selection is an editor affordance, not part of the original media. */
+#work .item.original-file[aria-pressed=true]{outline:calc(1px * var(--inverse-scale,1)) solid #087f83;outline-offset:0}
+#work .item.original-file .resize-grip.selection-corner{box-sizing:border-box;display:block;left:var(--corner-x);top:var(--corner-y);right:auto;bottom:auto;width:calc(9px * var(--inverse-scale,1));height:calc(9px * var(--inverse-scale,1));padding:0;border:calc(1px * var(--inverse-scale,1)) solid #087f83;border-radius:50%;background:white;transform:translate(-50%,-50%);z-index:2;overflow:visible;touch-action:none}
