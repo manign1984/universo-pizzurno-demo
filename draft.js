@@ -1,8 +1,8 @@
 "use strict";
 const Draft=(()=>{
- const types={persona:"Persona",institucion:"Institución",suceso:"Acontecimiento",fuente:"Fuente",vinculo:"Vínculo",texto:"Texto",forma:"Forma",marco:"Marco",medio:"Medios",nota:"Nota"};
- const dated=["persona","institucion","suceso","fuente","vinculo"];
- const theme={persona:"#08777a",institucion:"#a76418",suceso:"#65529a",fuente:"#576f87",vinculo:"#49677b",texto:"#173541",forma:"#4b8e92",marco:"#567289",medio:"#506577",nota:"#92651e",paper:"#ffffff"};
+ const types={persona:"Persona",institucion:"Institución",suceso:"Acontecimiento",fuente:"Fuente",vinculo:"Vínculo",texto:"Texto",forma:"Forma",marco:"Marco",medio:"Medios",nota:"Nota",correspondencia:"Correspondencia"};
+ const dated=["persona","institucion","suceso","fuente","vinculo","correspondencia"];
+ const theme={persona:"#08777a",institucion:"#a76418",suceso:"#65529a",fuente:"#576f87",vinculo:"#49677b",texto:"#173541",forma:"#4b8e92",marco:"#567289",medio:"#506577",nota:"#92651e",correspondencia:"#f6bd55",paper:"#ffffff"};
  const limits=Object.freeze({maxZoom:4096,minScale:.01,maxScale:200,minTextSize:1,maxTextSize:160,minY:-2430,maxY:2970,maxW:48000,maxH:36000});
  const paper=Object.freeze({width:297/25.4*96,height:210/25.4*96});
  const textFonts=Object.freeze({Proyecto:"",Arial:"Arial,sans-serif",Georgia:"Georgia,serif","Times New Roman":"Times New Roman,serif",Verdana:"Verdana,sans-serif","Trebuchet MS":"Trebuchet MS,sans-serif","Courier New":"Courier New,monospace",Monoespaciada:"monospace"});
@@ -19,7 +19,7 @@ const Draft=(()=>{
    const x=dd?PizzurnoBiography.coordinate(y,m,day):lo+(mm?1/24:.5);
    return {x,lo:dd?x:lo,hi:dd?x:lo+(mm?1/12:1)-1e-9};
  }
- const at=r=>date(r.start)?.x??date(r.end)?.x;
+ const at=r=>date(r.start)?.x??date(r.end)?.x??(r.type==="correspondencia"?r.x:undefined);
  const onAxis=x=>x>=1865&&x<1943;
  const kind=r=>dated.includes(r.type);
  // A new element has practical screen dimensions at its creation zoom.
@@ -47,7 +47,7 @@ const Draft=(()=>{
  const color=x=>/^#[0-9A-Fa-f]{6}$/.test(x);
  function validate(doc,files){
    if(!doc||!Array.isArray(doc.items)||!doc.colors||!["Sistema","Serif","Monoespaciada"].includes(doc.font))fail("Formato de proyecto inválido.");
-   for(const key of Object.keys(theme))if(!color(doc.colors[key]))fail("Paleta inválida.");
+   for(const key of Object.keys(theme))if(key==="correspondencia"&&!doc.colors[key])doc.colors[key]=theme[key];else if(!color(doc.colors[key]))fail("Paleta inválida.");
    const ids=new Map();
    for(const r of doc.items){
      if(!r||typeof r.id!=="string"||!/^[a-f0-9-]{36}$/.test(r.id)||ids.has(r.id)||!Object.hasOwn(types,r.type)||typeof r.title!=="string"||!r.title.trim())fail("Cada elemento debe tener un título y un identificador único.");
@@ -65,6 +65,7 @@ const Draft=(()=>{
      if("scale" in r&&(!Number.isFinite(r.scale)||r.scale<limits.minScale||r.scale>limits.maxScale))fail("Escala del objeto fuera de rango (0,01–200 %).");
      const a=date(r.start),b=date(r.end);if(a&&b&&a.lo>b.hi)fail("El final es anterior al inicio.");
      if(r.file&&(!/^[a-f0-9-]{36}$/.test(r.file)||!assetOK(files[r.file])))fail("Falta un archivo o su formato no es compatible.");
+     if(r.attachments){const list=JSON.parse(r.attachments);if(!Array.isArray(list)||list.some(a=>!a||typeof a.name!=="string"||!assetOK(files[a.id])))fail("Adjunto inválido.");}
      ids.set(r.id,r);
    }
    for(const r of doc.items){
@@ -84,7 +85,7 @@ const Draft=(()=>{
  }
  function bundle(doc,files){
    const selected={};
-   for(const r of doc.items)if(r.file)selected[r.file]=files[r.file];
+   for(const r of doc.items){if(r.file)selected[r.file]=files[r.file];for(const a of JSON.parse(r.attachments||"[]"))selected[a.id]=files[a.id];}
    return {format:"universo-pizzurno/1",doc,files:selected};
  }
  function read(raw){
