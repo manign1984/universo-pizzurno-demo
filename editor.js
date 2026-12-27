@@ -13,7 +13,8 @@ function shapeGraphic(name,w,h,color,weight=2,fill=color+"19",unit=1){
  const p=Math.min(weight/2,w/4,h/4),a=w/2-p,b=h/2-p,cx=w/2,cy=h/2;
  const style={fill,stroke:color,"stroke-width":weight,"stroke-linejoin":"round"};
  if(name.startsWith("Corchete ")){
- const paths={"Corchete superior":`M ${p} ${h-p} V ${p} H ${w-p} V ${h-p}`,"Corchete inferior":`M ${p} ${p} V ${h-p} H ${w-p} V ${p}`,"Corchete izquierdo":`M ${w-p} ${p} H ${p} V ${h-p} H ${w-p}`,"Corchete derecho":`M ${p} ${p} H ${w-p} V ${h-p} H ${p}`};
+ const tx=(w-2*p)*.25,ty=(h-2*p)*.25;
+ const paths={"Corchete superior":`M ${p} ${h-p} V ${p+ty} H ${w-p} V ${h-p} M ${cx} ${p+ty} V ${p}`,"Corchete inferior":`M ${p} ${p} V ${h-p-ty} H ${w-p} V ${p} M ${cx} ${h-p-ty} V ${h-p}`,"Corchete izquierdo":`M ${w-p} ${p} H ${p+tx} V ${h-p} H ${w-p} M ${p+tx} ${cy} H ${p}`,"Corchete derecho":`M ${p} ${p} H ${w-p-tx} V ${h-p} H ${p} M ${w-p-tx} ${cy} H ${w-p}`};
  el("path",{d:paths[name],fill:"none",stroke:color,"stroke-width":weight,"stroke-linejoin":"round"});
  }else if(["Línea","Flecha","Flecha doble","Línea punteada"].includes(name)){
  const q=Math.min(h*.32,w*.18,weight*4+4*unit);el("line",{x1:p,y1:cy,x2:w-p,y2:cy,stroke:color,"stroke-width":weight,...(name==="Línea punteada"?{"stroke-dasharray":weight+" "+weight*3}:{})});
