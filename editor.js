@@ -60,7 +60,7 @@ function openDB(){
 async function persist(){
  if(!db||failed){status("Sin guardar · descargá una copia",true);return}
  if(saving){saveQueued=true;return}
- const keep={};for(const h of history)for(const r of h.doc.items)if(r.file)keep[r.file]=files[r.file];files=keep;
+ const keep={};for(const h of history)for(const r of h.doc.items){if(r.file)keep[r.file]=files[r.file];for(const a of JSON.parse(r.attachments||"[]"))keep[a.id]=files[a.id];}files=keep;
  saving=true;status("Guardando…");
  const version=++rev,snapshot={rev:version,history:history.slice(),cursor,files:{...files}};
  try{
@@ -106,7 +106,7 @@ function period(r){return r.start&&r.end&&r.start!==r.end?r.start+" – "+r.end:
 function library(){
  const q=$("find").value.trim().toLocaleLowerCase(),scope=$("scope").value;
  const list=items().filter(r=>(!scope||r.type===scope||scope==="undated"&&D.kind(r)&&!D.at(r))&&
- [r.title,r.body,r.reference,r.relation,r.start,r.end,r.notes].join(" ").toLocaleLowerCase().includes(q));
+ [r.title,r.body,r.reference,r.relation,r.start,r.end,r.notes,r.sender,r.recipient,r.people,r.topics,r.institutions].join(" ").toLocaleLowerCase().includes(q));
  $("count").textContent=items().length;$("entries").replaceChildren();
  if(!list.length)$("entries").append(make("p",items().length?"Sin coincidencias.":"Agregá tu primera ficha o fuente desde la barra del lienzo.","muted"));
  for(const r of list.slice().reverse()){
@@ -274,7 +274,7 @@ function placeNew(r){
  const best=choices.sort((a,b)=>a.d-b.d)[0];return best?{...r,x:best.x,y:best.y}:r;
 }
 const archiveFrame=r=>r.type==="marco"&&!!r.archiveCollection;
-const archiveLetter=r=>r.type==="fuente"&&!!r.archiveCollection;
+const archiveLetter=r=>["fuente","correspondencia"].includes(r.type)&&!!r.archiveCollection;
 // Keep all source anchors on their date. At small scales, only the visual
 // markers are grouped; the underlying source records remain independent.
 function archiveGroups(points,gap=32){
@@ -323,7 +323,7 @@ function paintArchives(root,mapped,dims){
      const cluster=group.length>1;
      const gap=Math.min(k?x-groups[k-1][0].p.x:Infinity,k+1<groups.length?groups[k+1][0].p.x-x:Infinity);
      const width=cluster?28:clamp(Math.min(first.w,gap-5),24,148);
-     const label=cluster?String(group.length):width>=70?period(r):"▤";
+     const label=cluster?"✉ "+group.length:r.type==="correspondencia"?"✉":width>=70?period(r):"▤";
      const b=button(label,e=>{
        if(cluster)showArchiveCluster(group.map(n=>n.r));else if(e.detail===0)edit(r);
      },"archive-marker"+(cluster?" archive-cluster":"")+(group.some(n=>n.r.certainty!=="Documentada")?" uncertain":""));
@@ -394,7 +394,7 @@ function paint(){
      b.style.borderWidth=r.stroke+"px";b.style.borderRadius=r.shape==="Elipse"?"50%":r.shape==="Redondeada"?"22px":"3px";
      if(r.type==="forma")b.style.backgroundColor=tone(r)+"19";
    }
-   if(D.kind(r)&&!original)b.append(make("small",K[r.type]+" · "+period(r)));
+   if(D.kind(r)&&!original&&r.type!=="correspondencia")b.append(make("small",K[r.type]+" · "+period(r)));
    if(false&&r.type==="forma"&&["Línea","Flecha"].includes(r.shape)){
      b.classList.add("free-line");if(r.shape==="Flecha")b.classList.add("arrowhead");
      b.style.setProperty("--thick",r.stroke+"px");b.style.background="transparent";b.style.border="none";
@@ -405,6 +405,11 @@ function paint(){
      if(original.size?.w){i.width=original.size.w;i.height=original.size.h}
      // The original image is the entire element: no border, cover crop, tint, or mask.
      b.append(i);
+   }else if(r.type==="correspondencia"){
+     b.style.background="transparent";b.style.border="none";b.style.padding="0";
+     const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 100 68");svg.style.cssText="width:100%;height:100%;overflow:visible";
+     for(const [d,fill] of [["M2 2H98V66H2Z",tone(r)],["M2 66L50 28L98 66Z","#ffffff55"],["M2 2L45 37Q50 42 55 37L98 2Z","#ffffff88"]]){const p=document.createElementNS(svg.namespaceURI,"path");p.setAttribute("d",d);p.setAttribute("fill",fill);p.setAttribute("stroke","#493b29");p.setAttribute("stroke-width","2");svg.append(p)}b.append(svg);
+     if(r.showDate&&r.start){const label=make("small",period(r));label.style.cssText="position:absolute;top:100%;left:0;width:100%;text-align:center";b.append(label)}
    }else if(original){
      // Multi-page PDFs remain the original file, opened in the document viewer.
      b.append(make("small",original.kind==="pdf"?"PDF · Ver original":"Imagen no disponible"),make("strong",r.title));
@@ -418,7 +423,7 @@ function paint(){
      if(D.kind(r))b.append(make("small",r.relation||r.meta||r.certainty));
    }
    if(!r.locked&&selected===r.id){
-     if(original||r.type==="forma"){
+     if(original||r.type==="forma"||r.type==="correspondencia"){
        for(const [sx,sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
          const grip=make("span",null,"resize-grip selection-corner");grip.dataset.sx=sx;grip.dataset.sy=sy;
          grip.style.setProperty("--corner-x",sx<0?"0%":"100%");grip.style.setProperty("--corner-y",sy<0?"0%":"100%");
@@ -546,7 +551,7 @@ function samplePlacement(type,where){
  const p=where||canvas.unproject(d.w*(.46+.09*(items().length%3)),d.h*(.5+offset));
  return D.create(type,p.x,p.y,canvas.camera.z);
 }
-const initialNames={persona:"Nueva persona",institucion:"Nueva institución",suceso:"Nuevo acontecimiento",fuente:"Nueva fuente",vinculo:"Nuevo vínculo",marco:"Nuevo marco",medio:"Nuevo recurso",forma:"Rectángulo",nota:"Nueva nota"};
+const initialNames={persona:"Nueva persona",institucion:"Nueva institución",suceso:"Nuevo acontecimiento",fuente:"Nueva fuente",vinculo:"Nuevo vínculo",marco:"Nuevo marco",medio:"Nuevo recurso",forma:"Rectángulo",nota:"Nueva nota",correspondencia:"Nueva carta"};
 function newItem(type,where,preset){
  if(!ready||!leave())return;
  if(type==="vinculo"&&!items().some(i=>i.type!=="vinculo")){notice("Creá primero una ficha u objeto para vincularlo con Pizzurno.");return}
@@ -557,6 +562,7 @@ function newItem(type,where,preset){
  if(where)r.placed=true;
  if(type==="texto"){edit(r);return}
  r.title=initialNames[type]||K[type];
+ if(type==="correspondencia"){const z=canvas.camera.z;const scale=D.fitScale(z),unit=1/D.scaleOf({scale},z);Object.assign(r,{scale,w:clamp(Math.round(100*unit),45,L.maxW),h:clamp(Math.round(68*unit),24,L.maxH),showDate:true});}
  if(type==="forma"){r.shape=preset||r.shape;r.title=r.shape;r.align="Centro";Object.assign(r,D.shapeCreationMetrics(r.shape,canvas.camera.z))}
  if(type==="vinculo")r.to=items().find(i=>i.id===selected&&anchor(i))?.id||items().find(i=>anchor(i))?.id||items().find(i=>i.type!=="vinculo").id;
  const item=placeNew(r);
@@ -682,9 +688,10 @@ function edit(r,focus=false,advanced=false,created=false){
    const current=find(r.id);
    if(!current||current.locked)return;
    const item={...current,...patch};
+   if(type==="correspondencia"&&"direction" in patch){item.color=({"Enviada por Pizzurno":"#f6bd55","Recibida por Pizzurno":"#92b5d8","Entre terceros":"#a6c5a1","Por identificar":"#d6d6d6"})[item.direction];}
    if(!item.title?.trim())throw Error("Completá el nombre o el título.");
    if("color" in patch&&item.color===doc().colors[type])delete item.color;
-   if(structured&&item.certainty==="Documentada"&&!item.source&&!item.reference&&!item.file&&!item.url)throw Error("Indicá una fuente o referencia, o dejá la ficha por revisar.");
+   if(structured&&item.certainty==="Documentada"&&!item.source&&!item.reference&&!item.file&&!item.url&&!JSON.parse(item.attachments||"[]").length)throw Error("Indicá una fuente o referencia, o dejá la ficha por revisar.");
    const newItems=items().map(x=>x.id===item.id?item:x);
    const changed=commit({...doc(),items:newItems},"Editar · "+item.title,item.id,{live:true,group:field});
    if(!changed)return;
@@ -698,13 +705,18 @@ function edit(r,focus=false,advanced=false,created=false){
  actions.append(button(r.locked?"Desbloquear":"Bloquear",()=>{const current=find(r.id);if(current&&leave())update({...current,locked:!current.locked},current.locked?"Desbloquear":"Bloquear")}),button("Duplicar",()=>duplicate(find(r.id))));
  if(!r.locked)actions.append(button("Eliminar",()=>remove(find(r.id)),"danger"));
  f.append(actions);
- const name={persona:"Nombre y apellido",institucion:"Nombre de la institución",suceso:"Acontecimiento",fuente:"Título de la fuente",vinculo:"Nombre del vínculo",texto:"Texto",nota:"Título de la nota",medio:"Título del recurso",marco:"Nombre del marco",forma:"Etiqueta de la forma"};
+ const name={persona:"Nombre y apellido",institucion:"Nombre de la institución",suceso:"Acontecimiento",fuente:"Título de la fuente",vinculo:"Nombre del vínculo",texto:"Texto",nota:"Título de la nota",medio:"Título del recurso",marco:"Nombre del marco",forma:"Etiqueta de la forma",correspondencia:"Título de la carta"};
  f.append(input(r,"title",name[type],type==="texto"?"textarea":"text",[],{required:true}));
  if(type==="vinculo"){
    const opts=[["ego","Pablo Antonio Pizzurno"],...items().filter(i=>i.type!=="vinculo").map(i=>[i.id,K[i.type]+" · "+i.title])];
    f.append(input(r,"from","Desde","select",opts),input(r,"to","Hacia","select",opts),input(r,"arrow","Mostrar flecha","checkbox"));
  }
- if(structured){
+ if(type==="correspondencia"){
+   f.append(input(r,"recordNumber","Número de registro"),input(r,"letterType","Tipo de correspondencia","select",["Carta","Postal","Telegrama","Otro"]),input(r,"start","Fecha","text",[],{placeholder:"AAAA-MM-DD"}),input(r,"datePrecision","Precisión","select",["Sin determinar","Exacta","Aproximada","Mes","Año"]),input(r,"sender","Remitente"),input(r,"recipient","Destinatario"),input(r,"direction","Dirección","select",["Por identificar","Enviada por Pizzurno","Recibida por Pizzurno","Entre terceros"]),input(r,"origin","Lugar de emisión"),input(r,"destination","Lugar de destino"),input(r,"people","Personas mencionadas","textarea"),input(r,"institutions","Instituciones mencionadas","textarea"),input(r,"topics","Temas y palabras clave","textarea"),input(r,"body","Transcripción completa","textarea"),input(r,"excerpt","Fragmentos relevantes","textarea"),input(r,"meta","Archivo o institución"),input(r,"archiveFund","Fondo documental"),input(r,"page","Signatura, folio o página"),input(r,"reference","Referencia documental","textarea"),input(r,"certainty","Estado","select",["Por revisar","Documentada","Inferida"]),input(r,"transcriptionDoubts","Dudas de transcripción","textarea"),input(r,"showDate","Mostrar fecha","checkbox"));
+   const box=make("div"),picker=make("input");picker.type="file";picker.multiple=true;picker.accept=".pdf,.png,.jpg,.jpeg,.webp";const lab=make("label","Adjuntar facsímiles (PDF o imágenes)");lab.append(picker);f.append(lab,box);
+   const show=()=>{box.replaceChildren();const cur=find(r.id);for(const a of JSON.parse(cur.attachments||"[]")){const row=make("div",null,"actions");row.append(make("small",a.name),button("Ver original",()=>view(cur,files[a.id])));if(!cur.locked)row.append(button("Quitar",()=>{if(f.applyPatch({attachments:JSON.stringify(JSON.parse(find(r.id).attachments||"[]").filter(x=>x.id!==a.id))},picker))show()}));box.append(row)}};
+   picker.onchange=async()=>{if(busy)return;busy=true;try{const added=[];for(const file of picker.files){const data=await readFile(file);if(currentForm!==f)return;const id=D.uid();files[id]=data;added.push({id,name:file.name})}if(currentForm===f&&f.applyPatch({attachments:JSON.stringify([...JSON.parse(find(r.id).attachments||"[]"),...added])},picker))show()}catch(e){notice(e.message)}finally{busy=false;picker.value=""}};show();
+ }else if(structured){
    const field={persona:"Actividad u ocupación",institucion:"Tipo de institución",suceso:"Lugar",fuente:"Archivo, colección o publicación",vinculo:"Ámbito del vínculo"};
    f.append(input(r,"meta",field[type]));
    if(["persona","institucion","suceso"].includes(type))f.append(input(r,"relation","Relación con Pizzurno"));
@@ -782,11 +794,11 @@ function download(){
 // A fondo is an additive import, not a restore of a complete local backup.
 function addArchive(data){
  D.validate(data.doc,data.files);
- if(!data.doc.items.length||data.doc.items.some(r=>typeof r.archiveCollection!=="string"||!r.archiveCollection||!["fuente","marco"].includes(r.type))||[...new Set(data.doc.items.map(r=>r.archiveCollection))].some(cid=>!data.doc.items.some(r=>r.archiveCollection===cid&&archiveFrame(r))))throw Error("El archivo no contiene un fondo documental válido.");
+ if(!data.doc.items.length||data.doc.items.some(r=>typeof r.archiveCollection!=="string"||!r.archiveCollection||!["fuente","marco","correspondencia"].includes(r.type))||[...new Set(data.doc.items.map(r=>r.archiveCollection))].some(cid=>!data.doc.items.some(r=>r.archiveCollection===cid&&archiveFrame(r))))throw Error("El archivo no contiene un fondo documental válido.");
  const known=new Map(items().map(r=>[r.id,r]));
  for(const incoming of data.doc.items){
    const old=known.get(incoming.id);
-   if(old&&(old.archiveCollection!==incoming.archiveCollection||old.type!==incoming.type))throw Error("El identificador coincide con otro objeto del lienzo.");
+   if(old&&(old.archiveCollection!==incoming.archiveCollection||old.type!==incoming.type&&!(old.type==="correspondencia"&&incoming.type==="fuente")))throw Error("El identificador coincide con otro objeto del lienzo.");
  }
  const missing=data.doc.items.filter(r=>!known.has(r.id));
  if(!missing.length){notice("El fondo ya está incorporado. No se duplicaron fuentes.");return}
@@ -804,7 +816,7 @@ function addArchive(data){
    offsets.set(cid,y-base.y);
  }
  const added=missing.map(incoming=>{
-   const r={...incoming,y:clamp(incoming.y+offsets.get(incoming.archiveCollection),L.minY,L.maxY)};
+   const r={...incoming,type:incoming.type==="fuente"?"correspondencia":incoming.type,y:clamp(incoming.y+offsets.get(incoming.archiveCollection),L.minY,L.maxY)};
    if(r.file){
      const original=r.file;if(!fileMap.has(original))fileMap.set(original,D.uid());
      r.file=fileMap.get(original);nextFiles[r.file]=data.files[original];
@@ -832,6 +844,7 @@ $("jsonFile").onchange=async e=>{
    if(!confirm("¿Abrir la copia con "+data.doc.items.length+" elementos en lugar del borrador actual? Podés deshacer este cambio."))return;
    const imported={};
    for(const r of data.doc.items)if(r.file){const key=r.file;r.file=imported[key]??=D.uid();files[r.file]=data.files[key]}
+   for(const r of data.doc.items)if(r.attachments){r.attachments=JSON.stringify(JSON.parse(r.attachments).map(a=>{const id=imported[a.id]??=D.uid();files[id]=data.files[a.id];return {...a,id}}))}
    commit(data.doc,"Abrir copia");canvas.fit(false);
  }catch(err){notice("No se abrió la copia. "+err.message)}finally{busy=false}
 };
