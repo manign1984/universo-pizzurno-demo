@@ -977,12 +977,16 @@ async function init(){
   status(saved?"Guardado en este navegador":"Sin publicar · guardado local");
  }catch(e){failed=true;status("Sin almacenamiento · descargá una copia",true);notice("No se pudo abrir el almacenamiento del navegador. La sesión solo funcionará en memoria.")}
  ready=true;$("work").inert=false;
- // One-time requested cleanup of the existing correspondence, preserving other objects.
- if(!failed&&!doc().correspondenceCleanup0529){
-   const removed=new Set(items().filter(r=>r.type==="correspondencia"||archiveLetter(r)).map(r=>r.id));
-   const next=items().filter(r=>!removed.has(r.id)&&!(r.type==="vinculo"&&(removed.has(r.from)||removed.has(r.to)))).map(r=>removed.has(r.source)?{...r,source:"",certainty:r.certainty==="Documentada"&&!r.reference&&!r.file&&!r.url?"Por revisar":r.certainty}:r);
-   commit({...doc(),correspondenceCleanup0529:true,items:next},"Retirar correspondencia · "+removed.size+" cartas");
+ // Remove the requested imported collection, including its enclosing frame.
+ if(!failed&&!doc().archiveCleanup0530){
+   const collections=new Set(items().filter(r=>r.archiveCollection&&(archiveLetter(r)||/Pizzurno.*Romero Brest/i.test(r.title||""))).map(r=>r.archiveCollection));
+   const removed=new Set(items().filter(r=>collections.has(r.archiveCollection)||r.type==="correspondencia").map(r=>r.id));
+   if(removed.size){
+     const next=items().filter(r=>!removed.has(r.id)&&!(r.type==="vinculo"&&(removed.has(r.from)||removed.has(r.to)))).map(r=>removed.has(r.source)?{...r,source:"",certainty:r.certainty==="Documentada"&&!r.reference&&!r.file&&!r.url?"Por revisar":r.certainty}:r);
+     try{commit({...doc(),archiveCleanup0530:true,items:next},"Retirar fondo de correspondencia");}catch(e){notice("No se pudo retirar el fondo: "+e.message);}
+   }else{commit({...doc(),archiveCleanup0530:true},"Verificar fondo retirado");}
  }
+
  refresh();
 }
 init();
