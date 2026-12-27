@@ -177,3 +177,14 @@
 #work .historical-label .historical-president{font-weight:400}
 #work .historical-label .historical-minister{font-weight:700;margin:3px 0}
 #work .historical-label .historical-period{font-size:10px;font-weight:400}
+
+/* Documentary collections: a purple lane whose records remain individual sources. */
+#work .archive-band{position:absolute;box-sizing:border-box;pointer-events:none;border:2px solid var(--tone);border-radius:5px;background:rgba(119,84,165,.05);overflow:hidden}
+#work .archive-band-title{display:block;position:absolute;left:7px;top:3px;max-width:calc(100% - 14px);min-height:18px;padding:1px 5px;border:0;border-radius:3px;color:var(--tone);font-size:11px;font-weight:700;background:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto;cursor:move}
+#work .archive-marker{position:absolute;box-sizing:border-box;transform:translate(-50%,-50%);min-height:26px;height:26px;padding:2px 3px;background:#fff;color:var(--tone);border:1.5px solid var(--tone);border-radius:4px;font-size:10px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;pointer-events:auto;touch-action:none;display:block}
+#work .archive-marker.uncertain{border-style:dashed}
+#work .archive-cluster{background:var(--tone);color:white}
+#work .archive-marker[aria-pressed=true],#work .archive-band-title[aria-pressed=true]{outline:2px solid #087f83;outline-offset:2px}
+#work .archive-date-tick{position:absolute;width:1px;height:6px;background:var(--tone);pointer-events:none;opacity:.75}
+#work .archive-list-entry{display:block;text-align:left;width:100%;white-space:normal;margin:5px 0;color:#624490}
+#work .archive-cluster:not(:disabled):hover{background:var(--tone);color:white;filter:brightness(1.14)}
