@@ -273,10 +273,77 @@ function placeNew(r){
  }
  const best=choices.sort((a,b)=>a.d-b.d)[0];return best?{...r,x:best.x,y:best.y}:r;
 }
+const archiveFrame=r=>r.type==="marco"&&!!r.archiveCollection;
+const archiveLetter=r=>r.type==="fuente"&&!!r.archiveCollection;
+// Keep all source anchors on their date. At small scales, only the visual
+// markers are grouped; the underlying source records remain independent.
+function archiveGroups(points,gap=32){
+ const groups=[];
+ for(const p of points.slice().sort((a,b)=>a.p.x-b.p.x||a.r.id.localeCompare(b.r.id))){
+   const last=groups.at(-1);
+   if(last&&p.p.x-last[0].p.x<gap)last.push(p);else groups.push([p]);
+ }
+ return groups;
+}
+function showArchiveCluster(records){
+ if(!leave())return;
+ clearPanel();mount("Fuentes del fondo documental");
+ inspector.append(make("p",records.length+" fuentes en este tramo. Seleccioná una para abrir su ficha.","muted"));
+ for(const record of records){
+   const b=button(record.title,()=>edit(find(record.id),true),"archive-list-entry");
+   b.title=record.reference||record.title;inspector.append(b);
+ }
+ refresh();
+}
+function paintArchives(root,mapped,dims){
+ const all=[...mapped.values()];
+ for(const {r,p,w,h} of all.filter(n=>archiveFrame(n.r)&&n.p)){
+   const members=all.filter(n=>archiveLetter(n.r)&&n.r.archiveCollection===r.archiveCollection&&n.p);
+   const minX=Math.min(p.x-w/2,...members.map(n=>n.p.x-22)),maxX=Math.max(p.x+w/2,...members.map(n=>n.p.x+22));
+   const left=Math.max(0,minX),right=Math.min(dims.w,maxX),height=clamp(h,76,110);
+   if(right<=left||p.y+height/2<0||p.y-height/2>dims.h)continue;
+   const band=make("div",null,"archive-band");place(band,left,p.y-height/2);
+   Object.assign(band.style,{width:(right-left)+"px",height:height+"px",opacity:r.opacity/100,borderLeftWidth:minX<0?"0":"2px",borderRightWidth:maxX>dims.w?"0":"2px"});
+   band.style.setProperty("--tone",tone(r));
+   const title=button(r.title,e=>{if(e.detail===0)edit(r)},"archive-band-title");title.dataset.id=r.id;title.title=r.title;
+   title.setAttribute("aria-pressed",String(selected===r.id));title.onpointerdown=e=>startDrag(e,r,title);
+   band.append(title);root.append(band);
+ }
+ const rows=new Map();
+ for(const n of all){
+   if(!archiveLetter(n.r)||!n.p||n.p.x < -32||n.p.x>dims.w+32||n.p.y < -20||n.p.y>dims.h+20)continue;
+   const key=n.r.archiveCollection+"|"+n.r.y;
+   if(!rows.has(key))rows.set(key,[]);rows.get(key).push(n);
+ }
+ for(const row of rows.values()){
+   const groups=archiveGroups(row);
+   for(let k=0;k<groups.length;k++){
+     const group=groups[k],first=group[0],x=first.p.x,y=first.p.y,r=first.r;
+     const active=group.find(n=>n.r.id===selected);
+     const cluster=group.length>1;
+     const gap=Math.min(k?x-groups[k-1][0].p.x:Infinity,k+1<groups.length?groups[k+1][0].p.x-x:Infinity);
+     const width=cluster?28:clamp(Math.min(first.w,gap-5),24,148);
+     const label=cluster?String(group.length):width>=70?period(r):"▤";
+     const b=button(label,e=>{
+       if(cluster)showArchiveCluster(group.map(n=>n.r));else if(e.detail===0)edit(r);
+     },"archive-marker"+(cluster?" archive-cluster":"")+(group.some(n=>n.r.certainty!=="Documentada")?" uncertain":""));
+     place(b,x,y);b.style.width=width+"px";b.style.opacity=r.opacity/100;b.style.setProperty("--tone",tone(r));
+     b.dataset.id=(active||first).r.id;
+     b.title=cluster?group.length+" fuentes · "+group.map(n=>n.r.title).join("\n"):r.title;
+     b.setAttribute("aria-label",cluster?group.length+" fuentes. Abrir listado.":r.title);
+     b.setAttribute("aria-pressed",String(!!active));
+     if(cluster)b.onpointerdown=e=>{if(!spacePan)e.stopPropagation()};else b.onpointerdown=e=>startDrag(e,r,b);
+     for(const n of group){
+       const tick=make("span",null,"archive-date-tick");place(tick,n.p.x,y+15);tick.style.setProperty("--tone",tone(n.r));root.append(tick);
+     }
+     root.append(b);
+   }
+ }
+}
 function paint(){
  if(!ready)return;
  const focused=document.activeElement?.dataset?.id;
- const layer=$("objects"),dims=canvas.dimensions(),f=document.createDocumentFragment(),textLayouts=[],nodes=items().map(r=>textSession?.item.id===r.id?textSession.item:drag?.id===r.id?{...r,...drag.change}:r);
+ const layer=$("objects"),dims=canvas.dimensions(),f=document.createDocumentFragment(),textLayouts=[],nodes=items().map(r=>textSession?.item.id===r.id?textSession.item:drag?.id===r.id?{...r,...drag.change}:drag?.archive&&drag.group.includes(r.id)&&Number.isFinite(drag.change.y)?{...r,y:clamp(r.y+drag.change.y-drag.originY,L.minY,L.maxY)}:r);
  if(textSession&&!textSession.original)nodes.push(textSession.item);
  const mapped=new Map(nodes.filter(r=>r.type!=="vinculo").map(r=>[r.id,{r,p:point(r),...extent(r)}]));
  const centerY=canvas.project(0,270).y;
@@ -300,8 +367,9 @@ function paint(){
    label.dataset.id=r.id;label.setAttribute("aria-pressed",String(selected===r.id));
    label.style.setProperty("--tone",tone(r));label.style.transform="translate(-50%,-50%) scale("+s+")";f.append(label);
  }
+ paintArchives(f,mapped,dims);
  for(const {r,p,w,h,scale,original} of mapped.values()){
-   if(textSession?.item.id===r.id)continue;
+   if(textSession?.item.id===r.id||archiveFrame(r)||archiveLetter(r))continue;
    // Text may grow beyond its stored minimum height, so don't cull it vertically on that basis.
    if(!p||(w<.75&&h<.75&&selected!==r.id)||p.x < -w/2||p.x>dims.w+w/2||(r.type!=="texto"&&(!original||(original.kind==="image"&&original.size?.w))&&(p.y < -h/2||p.y>dims.h+h/2)))continue;
    const b=button("",e=>{if(e.detail===0)edit(r)},"item "+r.type+(r.locked?" locked":""));
@@ -381,12 +449,15 @@ function startDrag(e,r,b){
  e.stopPropagation();canvas.stopAnimation();if(!leave())return;
  const x=e.clientX,y=e.clientY,d=canvas.dimensions(),resize=e.target.classList.contains("resize-grip");
  const center=point(r),{w,h,scale,original}=extent(r);
+ const isArchive=archiveFrame(r);
  const group=r.type==="marco"&&r.group&&!resize?items().filter(i=>{
-   if(i.id===r.id||i.locked||D.kind(i))return false;
+   if(i.id===r.id||i.locked)return false;
+   if(isArchive)return archiveLetter(i)&&i.archiveCollection===r.archiveCollection;
+   if(D.kind(i))return false;
    const a=point(i);return a&&Math.abs(a.x-center.x)<=w/2&&Math.abs(a.y-center.y)<=h/2;
  }).map(i=>i.id):[];
  let moved=false;
- drag={id:r.id,change:{},group};
+ drag={id:r.id,change:{},group,archive:isArchive,originY:r.y};
  function move(ev){
    if(ev.pointerId!==e.pointerId||r.locked)return;
    if(!moved&&Math.hypot(ev.clientX-x,ev.clientY-y)<5)return;
@@ -402,7 +473,7 @@ function startDrag(e,r,b){
      paint();return;
    }
    drag.change={y:clamp(r.y+(ev.clientY-y)/d.sy,L.minY,L.maxY)};
-   if(!D.kind(r))drag.change.x=clamp(r.x+(ev.clientX-x)/d.sx,1865,1942.99);
+   if(!D.kind(r)&&!isArchive)drag.change.x=clamp(r.x+(ev.clientX-x)/d.sx,1865,1942.99);
    paint();
  }
  function finish(ev){
@@ -411,7 +482,7 @@ function startDrag(e,r,b){
    const change=drag.change;drag=null;
    if(ev.type==="pointercancel"){paint();return}
    if(moved){
-     const list=items().map(i=>i.id===r.id?{...i,...change}:group.includes(i.id)?{...i,x:clamp(i.x+change.x-r.x,1865,1942.99),y:clamp(i.y+change.y-r.y,L.minY,L.maxY)}:i);
+     const list=items().map(i=>i.id===r.id?{...i,...change}:group.includes(i.id)?{...i,x:isArchive?i.x:clamp(i.x+change.x-r.x,1865,1942.99),y:clamp(i.y+change.y-r.y,L.minY,L.maxY)}:i);
      commit({...doc(),items:list},(resize?"Redimensionar · ":"Mover · ")+r.title,r.id);
      if(!small()&&r.type!=="texto")edit(find(r.id));else stage.focus({preventScroll:true});
    }
@@ -708,11 +779,56 @@ function download(){
  const json=JSON.stringify(D.bundle(doc(),files)),url=URL.createObjectURL(new Blob([json],{type:"application/json"}));
  const a=make("a");a.href=url;a.download="Universo-Pizzurno-"+new Date().toISOString().slice(0,10)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
+// A fondo is an additive import, not a restore of a complete local backup.
+function addArchive(data){
+ D.validate(data.doc,data.files);
+ if(!data.doc.items.length||data.doc.items.some(r=>typeof r.archiveCollection!=="string"||!r.archiveCollection||!["fuente","marco"].includes(r.type))||[...new Set(data.doc.items.map(r=>r.archiveCollection))].some(cid=>!data.doc.items.some(r=>r.archiveCollection===cid&&archiveFrame(r))))throw Error("El archivo no contiene un fondo documental válido.");
+ const known=new Map(items().map(r=>[r.id,r]));
+ for(const incoming of data.doc.items){
+   const old=known.get(incoming.id);
+   if(old&&(old.archiveCollection!==incoming.archiveCollection||old.type!==incoming.type))throw Error("El identificador coincide con otro objeto del lienzo.");
+ }
+ const missing=data.doc.items.filter(r=>!known.has(r.id));
+ if(!missing.length){notice("El fondo ya está incorporado. No se duplicaron fuentes.");return}
+ const nextFiles={...files},fileMap=new Map(),offsets=new Map();
+ for(const cid of new Set(missing.map(r=>r.archiveCollection))){
+   const old=items().find(r=>r.archiveCollection===cid&&archiveFrame(r))||items().find(r=>r.archiveCollection===cid);
+   const base=data.doc.items.find(r=>r.archiveCollection===cid&&archiveFrame(r))||data.doc.items.find(r=>r.archiveCollection===cid);
+   let y=old?.y??base.y;
+   if(!old){
+     const a=anchor(base),reference=canvas.engine.metrics(1),occupied=items().map(r=>({r,a:anchor(r),...extent(r,1)})).filter(n=>n.a);
+     const overlaps=candidate=>occupied.some(n=>Math.abs(n.a.x-a.x)<(n.w+base.w)/(2*reference.sx)+.3&&Math.abs(n.a.y-candidate)<(n.h+base.h)/(2*reference.sy)+60);
+     const candidates=[y,...Array.from({length:12},(_,i)=>y+(i%2?1:-1)*Math.ceil((i+1)/2)*210)].filter(v=>v>=L.minY+80&&v<=L.maxY-80);
+     y=candidates.find(v=>!overlaps(v))??y;
+   }
+   offsets.set(cid,y-base.y);
+ }
+ const added=missing.map(incoming=>{
+   const r={...incoming,y:clamp(incoming.y+offsets.get(incoming.archiveCollection),L.minY,L.maxY)};
+   if(r.file){
+     const original=r.file;if(!fileMap.has(original))fileMap.set(original,D.uid());
+     r.file=fileMap.get(original);nextFiles[r.file]=data.files[original];
+   }
+   return r;
+ });
+ const next={...doc(),items:[...items(),...added]};
+ D.validate(next,nextFiles);files=nextFiles;
+ const frame=added.find(archiveFrame)||items().find(r=>r.archiveCollection===added[0].archiveCollection&&archiveFrame(r));
+ commit(next,"Incorporar fondo documental · "+added.filter(archiveLetter).length+" fuentes",frame?.id||"");
+ if(frame){
+   canvas.syncViewport();
+   const dims=canvas.dimensions(),z=canvas.engine.clampZoom(dims.w*.84/(frame.w*D.scaleOf(frame)));
+   canvas.moveTo({x:frame.x,y:frame.y,z},false);
+ }
+ notice("Fondo incorporado: "+added.filter(archiveLetter).length+" fuentes nuevas. Los objetos anteriores se conservaron.");
+}
 $("jsonFile").onchange=async e=>{
  const file=e.target.files[0];e.target.value="";if(!file)return;
  busy=true;
  try{
-   const data=D.read(await file.text());
+   const raw=await file.text(),parsed=JSON.parse(raw);
+   if(parsed?.format==="universo-pizzurno/fondo/1"){addArchive(parsed);return}
+   const data=D.read(raw);
    if(!confirm("¿Abrir la copia con "+data.doc.items.length+" elementos en lugar del borrador actual? Podés deshacer este cambio."))return;
    const imported={};
    for(const r of data.doc.items)if(r.file){const key=r.file;r.file=imported[key]??=D.uid();files[r.file]=data.files[key]}
