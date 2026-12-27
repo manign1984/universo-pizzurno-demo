@@ -81,8 +81,8 @@
 #work summary{font-weight:660;cursor:pointer;margin-bottom:7px}
 #work details>div{display:grid;gap:9px}
 #work .actions{padding:7px 0}
-#work .commit{position:sticky;bottom:-12px;background:#fff;border-top:1px solid var(--line);padding:10px 0}
-#work .commit button{flex:1}
+#work #inspector [aria-invalid=true]{border-color:#a1372f}
+#work #inspector .live-field-error{display:block;color:#a1372f;font-size:11px;line-height:1.4}
 #work dialog{padding:0;width:min(1000px,95vw);max-height:94dvh;border:0;border-radius:10px;color:inherit}
 #work dialog::backdrop{background:#102e3bb0}
 #viewContent{padding:12px;max-height:78dvh;overflow:auto}
