@@ -406,7 +406,7 @@ function paint(){
      // The original image is the entire element: no border, cover crop, tint, or mask.
      b.append(i);
    }else if(r.type==="correspondencia"){
-     b.style.background="transparent";b.style.border="none";b.style.padding="0";
+     b.style.background="transparent";b.style.border="none";b.style.padding="0";b.style.overflow="visible";
      const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 100 68");svg.style.cssText="width:100%;height:100%;overflow:visible";
      for(const [d,fill] of [["M2 2H98V66H2Z",tone(r)],["M2 66L50 28L98 66Z","#ffffff55"],["M2 2L45 37Q50 42 55 37L98 2Z","#ffffff88"]]){const p=document.createElementNS(svg.namespaceURI,"path");p.setAttribute("d",d);p.setAttribute("fill",fill);p.setAttribute("stroke","#493b29");p.setAttribute("stroke-width","2");svg.append(p)}b.append(svg);
      if(r.showDate&&r.start){const label=make("small",period(r));label.style.cssText="position:absolute;top:100%;left:0;width:100%;text-align:center";b.append(label)}
@@ -427,6 +427,7 @@ function paint(){
        for(const [sx,sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
          const grip=make("span",null,"resize-grip selection-corner");grip.dataset.sx=sx;grip.dataset.sy=sy;
          grip.style.setProperty("--corner-x",sx<0?"0%":"100%");grip.style.setProperty("--corner-y",sy<0?"0%":"100%");
+         if(r.type==="correspondencia"){grip.style.width=(10/scale)+"px";grip.style.height=(10/scale)+"px";grip.style.pointerEvents="auto";grip.style.zIndex="10";}
          grip.style.cursor=sx===sy?"nwse-resize":"nesw-resize";grip.title="Arrastrá para cambiar el tamaño";b.append(grip);
        }
      }else{const grip=make("span","◢","resize-grip");grip.title="Arrastrá para cambiar el tamaño";b.append(grip);}
@@ -468,7 +469,11 @@ function startDrag(e,r,b){
    if(!moved&&Math.hypot(ev.clientX-x,ev.clientY-y)<5)return;
    moved=true;
    if(resize){
-     if(original?.kind==="image"){
+     if(r.type==="correspondencia"){
+       const ratio=.68,dx=(ev.clientX-x)/scale*Number(e.target.dataset.sx||1),dy=(ev.clientY-y)/scale*Number(e.target.dataset.sy||1);
+       const width=clamp(Math.round(r.w+2*(dx+ratio*dy)/(1+ratio*ratio)),45,Math.min(L.maxW,Math.floor(L.maxH/ratio)));
+       drag.change={w:width,h:Math.round(width*ratio)};
+     }else if(original?.kind==="image"){
        // Project the corner drag onto the original aspect ratio. Only width is stored.
        const ratio=h/w,dx=(ev.clientX-x)/scale*Number(e.target.dataset.sx||1),dy=(ev.clientY-y)/scale*Number(e.target.dataset.sy||1);
        drag.change={w:clamp(Math.round(r.w+2*(dx+ratio*dy)/(1+ratio*ratio)),45,L.maxW)};
@@ -478,7 +483,7 @@ function startDrag(e,r,b){
      paint();return;
    }
    drag.change={y:clamp(r.y+(ev.clientY-y)/d.sy,L.minY,L.maxY)};
-   if(!D.kind(r)&&!isArchive)drag.change.x=clamp(r.x+(ev.clientX-x)/d.sx,1865,1942.99);
+   if((!D.kind(r)||(r.type==="correspondencia"&&!r.start&&!r.end))&&!isArchive)drag.change.x=clamp(r.x+(ev.clientX-x)/d.sx,1865,1942.99);
    paint();
  }
  function finish(ev){
