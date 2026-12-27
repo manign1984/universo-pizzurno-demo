@@ -1138,7 +1138,35 @@ for(const b of $("textTools").querySelectorAll("[data-text-toggle]")){
  b.onclick=()=>{if(textSession){const key=b.dataset.textToggle;applyText({[key]:!textSession.item[key]});syncTextTools();$("inlineText").focus({preventScroll:true})}};
 }
 for(const [id,delta] of [["textMinus",-1],["textPlus",1]]){
- const b=$(id);b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{if(textSession){applyText({size:clamp(textSession.item.size+delta,L.minTextSize,L.maxTextSize)});syncTextTools();$("inlineText").focus({preventScroll:true})}};
+ const b=$(id);
+ let timer=null,started=0,pointer=null,session=null;
+ const stop=()=>{clearTimeout(timer);timer=null;pointer=null;session=null};
+ const change=(amount=1)=>{
+   if(!textSession)return false;
+   const size=clamp(textSession.item.size+delta*amount,L.minTextSize,L.maxTextSize);
+   if(size===textSession.item.size)return false;
+   applyText({size});syncTextTools();return true;
+ };
+ const repeat=()=>{
+   if(pointer===null||textSession!==session){stop();return}
+   const elapsed=performance.now()-started;
+   const amount=elapsed<1000?1:elapsed<2000?5:elapsed<3500?10:25;
+   if(!change(amount)){stop();return}
+   timer=setTimeout(repeat,elapsed<1000?90:elapsed<2000?65:45);
+ };
+ b.onpointerdown=e=>{
+   if(e.button!==0||!e.isPrimary||!textSession)return;
+   e.preventDefault();stop();pointer=e.pointerId;session=textSession;started=performance.now();
+   b.setPointerCapture(e.pointerId);
+   if(change())timer=setTimeout(repeat,350);
+ };
+ const release=e=>{if(e.pointerId===pointer)stop()};
+ b.addEventListener("pointerup",release);
+ b.addEventListener("pointercancel",release);
+ b.addEventListener("lostpointercapture",release);
+ window.addEventListener("blur",stop);
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});
+ b.onclick=e=>{if(e.detail===0&&textSession){change();$("inlineText").focus({preventScroll:true})}};
 }
 $("textFitScale").onpointerdown=e=>e.preventDefault();
 $("textFitScale").onclick=()=>{if(textSession){applyText({scale:D.fitScale(canvas.camera.z)});focusItem(textSession.item);syncTextTools();$("inlineText").focus({preventScroll:true})}};
