@@ -976,7 +976,14 @@ async function init(){
   }
   status(saved?"Guardado en este navegador":"Sin publicar · guardado local");
  }catch(e){failed=true;status("Sin almacenamiento · descargá una copia",true);notice("No se pudo abrir el almacenamiento del navegador. La sesión solo funcionará en memoria.")}
- ready=true;$("work").inert=false;refresh();
+ ready=true;$("work").inert=false;
+ // One-time requested cleanup of the existing correspondence, preserving other objects.
+ if(!failed&&!doc().correspondenceCleanup0529){
+   const removed=new Set(items().filter(r=>r.type==="correspondencia"||archiveLetter(r)).map(r=>r.id));
+   const next=items().filter(r=>!removed.has(r.id)&&!(r.type==="vinculo"&&(removed.has(r.from)||removed.has(r.to)))).map(r=>removed.has(r.source)?{...r,source:"",certainty:r.certainty==="Documentada"&&!r.reference&&!r.file&&!r.url?"Por revisar":r.certainty}:r);
+   commit({...doc(),correspondenceCleanup0529:true,items:next},"Retirar correspondencia · "+removed.size+" cartas");
+ }
+ refresh();
 }
 init();
 })();
