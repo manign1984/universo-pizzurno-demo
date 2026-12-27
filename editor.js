@@ -427,7 +427,7 @@ function paint(){
        for(const [sx,sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
          const grip=make("span",null,"resize-grip selection-corner");grip.dataset.sx=sx;grip.dataset.sy=sy;
          grip.style.setProperty("--corner-x",sx<0?"0%":"100%");grip.style.setProperty("--corner-y",sy<0?"0%":"100%");
-         if(r.type==="correspondencia"){grip.style.width=(10/scale)+"px";grip.style.height=(10/scale)+"px";grip.style.pointerEvents="auto";grip.style.zIndex="10";}
+         
          grip.style.cursor=sx===sy?"nwse-resize":"nesw-resize";grip.title="Arrastrá para cambiar el tamaño";b.append(grip);
        }
      }else{const grip=make("span","◢","resize-grip");grip.title="Arrastrá para cambiar el tamaño";b.append(grip);}
