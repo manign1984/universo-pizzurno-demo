@@ -330,9 +330,10 @@ function paintArchives(root,mapped,dims){
      const active=group.find(n=>n.r.id===selected);
      const cluster=group.length>1;
      const gap=Math.min(k?x-groups[k-1][0].p.x:Infinity,k+1<groups.length?groups[k+1][0].p.x-x:Infinity);
-     const letter=!cluster&&r.type==="correspondencia";
-     const width=cluster?Math.max(32,24+String(group.length).length*7):clamp(Math.min(first.w,gap-6),26,100);
-     const label=cluster?"✉ "+group.length:letter?"":width>=70?period(r):"▤";
+     const letter=r.type==="correspondencia";
+     const width=letter?clamp(Math.min(first.w,gap-6),26,100):cluster?Math.max(32,24+String(group.length).length*7):clamp(Math.min(first.w,gap-6),26,100);
+     const label=letter?"":cluster?"✉ "+group.length:width>=70?period(r):"▤";
+     const showDate=letter&&!cluster&&r.showDate&&r.start&&width>=74&&gap>=95;
      const b=button(label,e=>{
        if(cluster)showArchiveCluster(group.map(n=>n.r));else if(e.detail===0)edit(r);
      },"archive-marker"+(cluster?" archive-cluster":"")+(group.some(n=>n.r.certainty!=="Documentada")?" uncertain":""));
@@ -341,10 +342,14 @@ function paintArchives(root,mapped,dims){
        const height=Math.round(width*.68);
        b.style.cssText+=";height:"+height+"px;min-height:0;padding:0;border:none;background:transparent;overflow:visible";
        b.append(envelopeGraphic(r));
-       if(r.showDate&&r.start&&width>=74&&gap>=95){
+       if(cluster){
+         const count=make("small",String(group.length),"archive-count");
+         count.style.cssText="position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);font-size:12px;line-height:14px;font-weight:700;white-space:nowrap;color:var(--tone);cursor:pointer";
+         b.append(count);
+       }else if(showDate){
          const label=make("small",period(r));label.style.cssText="position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:10px;white-space:nowrap;pointer-events:none;color:var(--tone)";b.append(label);
        }
-       if(active&&!r.locked){
+       if(!cluster&&active&&!r.locked){
          for(const [sx,sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
            const grip=make("span",null,"resize-grip selection-corner");grip.dataset.sx=sx;grip.dataset.sy=sy;
            grip.style.cssText="position:absolute;left:"+(sx<0?0:100)+"%;top:"+(sy<0?0:100)+"%;width:9px;height:9px;border:1px solid #087f83;border-radius:50%;background:#fff;transform:translate(-50%,-50%);z-index:2;touch-action:none;cursor:"+(sx===sy?"nwse-resize":"nesw-resize");
@@ -358,7 +363,7 @@ function paintArchives(root,mapped,dims){
      b.setAttribute("aria-pressed",String(!!active));
      if(cluster)b.onpointerdown=e=>{if(!spacePan)e.stopPropagation()};else b.onpointerdown=e=>startDrag(e,r,b);
      for(const n of group){
-       const tick=make("span",null,"archive-date-tick");place(tick,n.p.x,y+(letter?Math.round(width*.34)+2:15));tick.style.setProperty("--tone",tone(n.r));root.append(tick);
+       const tick=make("span",null,"archive-date-tick");place(tick,n.p.x,y+(letter?Math.round(width*.34)+(cluster?18:showDate?14:2):15));tick.style.setProperty("--tone",tone(n.r));root.append(tick);
      }
      root.append(b);
    }
