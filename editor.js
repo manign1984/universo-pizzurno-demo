@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id),D=Draft,K=D.types,L=D.limits,stage=$("zoomStage"),panel=$("panel"),inspector=$("inspector");
 const make=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
 const button=(txt,fn,cls)=>{const b=make("button",txt,cls);b.type="button";b.onclick=fn;return b};
-const shapeFamilies=[["Formas básicas",["Rectángulo","Redondeada","Elipse","Triángulo","Rombo"]],["Polígonos",["Pentágono","Hexágono","Octógono"]],["Estrellas",["Estrella","Estrella de 8 puntas"]],["Líneas y flechas",["Línea","Flecha","Flecha doble","Línea punteada"]]];
+const shapeFamilies=[["Formas básicas",["Rectángulo","Redondeada","Elipse","Triángulo","Rombo"]],["Polígonos",["Pentágono","Hexágono","Octógono"]],["Estrellas",["Estrella","Estrella de 8 puntas"]],["Líneas y flechas",["Línea","Flecha","Flecha doble","Línea punteada"]],["Corchetes",["Corchete superior","Corchete inferior","Corchete izquierdo","Corchete derecho"]]];
 const shapeNames=shapeFamilies.flatMap(f=>f[1]);
 function shapeGraphic(name,w,h,color,weight=2,fill=color+"19",unit=1){
  weight=Math.min(weight*unit,w/2,h/2);
@@ -12,7 +12,10 @@ function shapeGraphic(name,w,h,color,weight=2,fill=color+"19",unit=1){
  const el=(tag,attrs)=>{const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);svg.append(e);return e};
  const p=Math.min(weight/2,w/4,h/4),a=w/2-p,b=h/2-p,cx=w/2,cy=h/2;
  const style={fill,stroke:color,"stroke-width":weight,"stroke-linejoin":"round"};
- if(["Línea","Flecha","Flecha doble","Línea punteada"].includes(name)){
+ if(name.startsWith("Corchete ")){
+ const paths={"Corchete superior":`M ${p} ${h-p} V ${p} H ${w-p} V ${h-p}`,"Corchete inferior":`M ${p} ${p} V ${h-p} H ${w-p} V ${p}`,"Corchete izquierdo":`M ${w-p} ${p} H ${p} V ${h-p} H ${w-p}`,"Corchete derecho":`M ${p} ${p} H ${w-p} V ${h-p} H ${p}`};
+ el("path",{d:paths[name],fill:"none",stroke:color,"stroke-width":weight,"stroke-linejoin":"round"});
+ }else if(["Línea","Flecha","Flecha doble","Línea punteada"].includes(name)){
  const q=Math.min(h*.32,w*.18,weight*4+4*unit);el("line",{x1:p,y1:cy,x2:w-p,y2:cy,stroke:color,"stroke-width":weight,...(name==="Línea punteada"?{"stroke-dasharray":weight+" "+weight*3}:{})});
  if(name.includes("Flecha"))el("path",{d:"M "+(w-p-q)+" "+(cy-q)+" L "+(w-p)+" "+cy+" L "+(w-p-q)+" "+(cy+q),fill:"none",stroke:color,"stroke-width":weight});
  if(name==="Flecha doble")el("path",{d:"M "+(p+q)+" "+(cy-q)+" L "+p+" "+cy+" L "+(p+q)+" "+(cy+q),fill:"none",stroke:color,"stroke-width":weight});
