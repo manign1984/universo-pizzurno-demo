@@ -26,6 +26,17 @@ const Draft=(()=>{
  // Older drafts had no scale field; retain their original overview dimensions.
  const scaleOf=(r,z=1)=>(r.scale??100)*z/100;
  const fitScale=z=>Math.max(limits.minScale,Math.min(limits.maxScale,Number((100/Math.max(100/limits.maxScale,Math.min(limits.maxZoom,z))).toFixed(6))));
+ // Shape creation uses screen-space dimensions, compensating for the
+ // permitted object scale being capped at 200% in wide timeline views.
+ function shapeCreationMetrics(shape,zoom=1){
+   const z=Math.max(1e-8,Math.min(limits.maxZoom,Number.isFinite(zoom)&&zoom>0?zoom:1));
+   const scale=fitScale(z),s=scaleOf({scale},z);
+   const linear=["Línea","Flecha","Flecha doble","Línea punteada"].includes(shape);
+   const regular=["Triángulo","Rombo","Pentágono","Hexágono","Octógono","Estrella","Estrella de 8 puntas"].includes(shape);
+   const targetW=regular?150:180,targetH=linear?48:regular?150:120;
+   const unit=Math.min(1/s,limits.maxW/targetW,limits.maxH/targetH);
+   return {scale,w:Math.max(45,Math.round(targetW*unit)),h:Math.max(24,Math.round(targetH*unit)),shapeUnit:unit};
+ }
  // Render at a sufficiently large reference font, then geometrically scale
  // the glyphs. A browser's minimum CSS font size must not change world units.
  const textRenderMetrics=r=>{
@@ -50,6 +61,7 @@ const Draft=(()=>{
        for(const [key,min,max] of [["lineSpacing",1,2.5],["letterSpacing",-2,12]])if(key in r&&(!Number.isFinite(r[key])||r[key]<min||r[key]>max))fail("Espaciado fuera de rango.");
        for(const key of ["underline","strike","uppercase"])if(key in r&&typeof r[key]!=="boolean")fail("Formato de texto inválido.");
      }
+     if("shapeUnit" in r&&(!Number.isFinite(r.shapeUnit)||r.shapeUnit<=0||r.shapeUnit>1000))fail("Escala de trazo de la forma inválida.");
      if("scale" in r&&(!Number.isFinite(r.scale)||r.scale<limits.minScale||r.scale>limits.maxScale))fail("Escala del objeto fuera de rango (0,01–200 %).");
      const a=date(r.start),b=date(r.end);if(a&&b&&a.lo>b.hi)fail("El final es anterior al inicio.");
      if(r.file&&(!/^[a-f0-9-]{36}$/.test(r.file)||!assetOK(files[r.file])))fail("Falta un archivo o su formato no es compatible.");
@@ -80,6 +92,6 @@ const Draft=(()=>{
    if(data?.format!=="universo-pizzurno/1"||!data.files||typeof data.files!=="object")fail("La copia no es de Universo Pizzurno.");
    return bundle(validate(data.doc,data.files),data.files);
  }
- return {types,theme,blank,create,validate,read,bundle,uid,kind,date,at,onAxis,scaleOf,fitScale,limits,paper,textFonts,textRenderMetrics};
+ return {types,theme,blank,create,validate,read,bundle,uid,kind,date,at,onAxis,scaleOf,fitScale,shapeCreationMetrics,limits,paper,textFonts,textRenderMetrics};
 })();
 if(typeof module!=="undefined")module.exports=Draft;
