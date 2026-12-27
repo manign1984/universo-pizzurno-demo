@@ -188,3 +188,7 @@
 #work .archive-date-tick{position:absolute;width:1px;height:6px;background:var(--tone);pointer-events:none;opacity:.75}
 #work .archive-list-entry{display:block;text-align:left;width:100%;white-space:normal;margin:5px 0;color:#624490}
 #work .archive-cluster:not(:disabled):hover{background:var(--tone);color:white;filter:brightness(1.14)}
+
+#work .item.correspondencia .resize-grip.selection-corner{box-sizing:border-box;display:block;left:var(--corner-x);top:var(--corner-y);right:auto;bottom:auto;width:calc(9px * var(--inverse-scale,1));height:calc(9px * var(--inverse-scale,1));padding:0;border:calc(1px * var(--inverse-scale,1)) solid #087f83;border-radius:50%;background:white;transform:translate(-50%,-50%);z-index:2;overflow:visible;touch-action:none;pointer-events:auto}
+#work .item.correspondencia[aria-pressed=true]{outline:calc(1px * var(--inverse-scale,1)) solid #087f83;outline-offset:0;box-shadow:none}
+#work .item.correspondencia>svg{pointer-events:none}
