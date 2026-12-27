@@ -362,9 +362,7 @@ function paintArchives(root,mapped,dims){
      b.setAttribute("aria-label",cluster?group.length+" piezas de correspondencia. Abrir listado.":K[r.type]+" · "+r.title);
      b.setAttribute("aria-pressed",String(!!active));
      if(cluster)b.onpointerdown=e=>{if(!spacePan)e.stopPropagation()};else b.onpointerdown=e=>startDrag(e,r,b);
-     for(const n of group){
-       const tick=make("span",null,"archive-date-tick");place(tick,n.p.x,y+(letter?Math.round(width*.34)+(cluster?18:showDate?14:2):15));tick.style.setProperty("--tone",tone(n.r));root.append(tick);
-     }
+
      root.append(b);
    }
  }
