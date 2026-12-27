@@ -5,18 +5,19 @@ const make=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.te
 const button=(txt,fn,cls)=>{const b=make("button",txt,cls);b.type="button";b.onclick=fn;return b};
 const shapeFamilies=[["Formas básicas",["Rectángulo","Redondeada","Elipse","Triángulo","Rombo"]],["Polígonos",["Pentágono","Hexágono","Octógono"]],["Estrellas",["Estrella","Estrella de 8 puntas"]],["Líneas y flechas",["Línea","Flecha","Flecha doble","Línea punteada"]]];
 const shapeNames=shapeFamilies.flatMap(f=>f[1]);
-function shapeGraphic(name,w,h,color,weight=2,fill=color+"19"){
+function shapeGraphic(name,w,h,color,weight=2,fill=color+"19",unit=1){
+ weight=Math.min(weight*unit,w/2,h/2);
  const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
  svg.setAttribute("viewBox","0 0 "+w+" "+h);svg.setAttribute("aria-hidden","true");
  const el=(tag,attrs)=>{const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);svg.append(e);return e};
  const p=Math.min(weight/2,w/4,h/4),a=w/2-p,b=h/2-p,cx=w/2,cy=h/2;
  const style={fill,stroke:color,"stroke-width":weight,"stroke-linejoin":"round"};
  if(["Línea","Flecha","Flecha doble","Línea punteada"].includes(name)){
- const q=Math.min(h*.32,w*.18,weight*4+4);el("line",{x1:p,y1:cy,x2:w-p,y2:cy,stroke:color,"stroke-width":weight,...(name==="Línea punteada"?{"stroke-dasharray":weight+" "+weight*3}:{})});
+ const q=Math.min(h*.32,w*.18,weight*4+4*unit);el("line",{x1:p,y1:cy,x2:w-p,y2:cy,stroke:color,"stroke-width":weight,...(name==="Línea punteada"?{"stroke-dasharray":weight+" "+weight*3}:{})});
  if(name.includes("Flecha"))el("path",{d:"M "+(w-p-q)+" "+(cy-q)+" L "+(w-p)+" "+cy+" L "+(w-p-q)+" "+(cy+q),fill:"none",stroke:color,"stroke-width":weight});
  if(name==="Flecha doble")el("path",{d:"M "+(p+q)+" "+(cy-q)+" L "+p+" "+cy+" L "+(p+q)+" "+(cy+q),fill:"none",stroke:color,"stroke-width":weight});
  }else if(name==="Elipse")el("ellipse",{cx,cy,rx:a,ry:b,...style});
- else if(["Rectángulo","Redondeada"].includes(name))el("rect",{x:p,y:p,width:2*a,height:2*b,rx:name==="Redondeada"?Math.min(22,a,b):0,...style});
+ else if(["Rectángulo","Redondeada"].includes(name))el("rect",{x:p,y:p,width:2*a,height:2*b,rx:name==="Redondeada"?Math.min(22*unit,a,b):0,...style});
  else {const n=({"Triángulo":3,"Rombo":4,"Pentágono":5,"Hexágono":6,"Octógono":8,"Estrella":10,"Estrella de 8 puntas":16})[name]||4;const points=Array.from({length:n},(_,i)=>{const t=i*2*Math.PI/n-Math.PI/2,k=name.startsWith("Estrella")&&i%2?.45:1;return (cx+a*k*Math.cos(t))+","+(cy+b*k*Math.sin(t))}).join(" ");el("polygon",{points,...style})}
  return svg;
 }
@@ -320,7 +321,7 @@ function paint(){
      const bar=make("span",null,"duration");place(bar,p.x,p.y+h/2+4*scale);
      bar.style.width=Math.max(2*scale,end.x-p.x)+"px";bar.style.height=4*scale+"px";bar.style.background=tone(r);f.append(bar);
    }
-   if(r.type==="forma"){b.classList.add("parametric-shape");b.append(shapeGraphic(r.shape,r.w,r.h,tone(r),r.stroke));}
+   if(r.type==="forma"){b.classList.add("parametric-shape");b.append(shapeGraphic(r.shape,r.w,r.h,tone(r),r.stroke,undefined,r.shapeUnit??1));}
    if(r.type==="marco"){
      b.style.borderWidth=r.stroke+"px";b.style.borderRadius=r.shape==="Elipse"?"50%":r.shape==="Redondeada"?"22px":"3px";
      if(r.type==="forma")b.style.backgroundColor=tone(r)+"19";
@@ -478,11 +479,14 @@ const initialNames={persona:"Nueva persona",institucion:"Nueva institución",suc
 function newItem(type,where,preset){
  if(!ready||!leave())return;
  if(type==="vinculo"&&!items().some(i=>i.type!=="vinculo")){notice("Creá primero una ficha u objeto para vincularlo con Pizzurno.");return}
+ // Open the inspector before measuring; an overview zoom can change when
+ // the visible canvas shrinks. The resize is synchronous for this measurement.
+ if(type==="forma"){canvas.stopAnimation();mount(K.forma);canvas.syncViewport()}
  const r=samplePlacement(type,where);
  if(where)r.placed=true;
  if(type==="texto"){edit(r);return}
  r.title=initialNames[type]||K[type];
- if(type==="forma"){r.shape=preset||r.shape;r.title=r.shape;r.align="Centro"}
+ if(type==="forma"){r.shape=preset||r.shape;r.title=r.shape;r.align="Centro";Object.assign(r,D.shapeCreationMetrics(r.shape,canvas.camera.z))}
  if(type==="vinculo")r.to=items().find(i=>i.id===selected&&anchor(i))?.id||items().find(i=>anchor(i))?.id||items().find(i=>i.type!=="vinculo").id;
  const item=placeNew(r);
  commit({...doc(),items:[...items(),item]},"Crear · "+item.title,item.id);
