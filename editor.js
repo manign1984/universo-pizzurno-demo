@@ -511,6 +511,22 @@ function input(r,key,label,type="text",values=[],attrs={}){
  Object.assign(el,attrs);
  row.append(el);return row;
 }
+function letterDate(r,form){
+ const box=make("div"), heading=make("div","Fecha de emisión de la carta");
+ const row=make("div");row.style.cssText="display:grid;grid-template-columns:0.8fr 1.4fr 1fr;gap:6px";
+ const [yy="",mm="",dd=""]=(r.start||"").split("-");
+ const select=(label,options,value)=>{const wrap=make("label",label),el=make("select");el.setAttribute("autocomplete","off");for(const [v,t] of options)el.add(new Option(t,v));el.value=value;wrap.append(el);row.append(wrap);return el};
+ const pad=n=>String(n).padStart(2,"0");
+ const day=select("Día",[["","—"]],"");
+ const month=select("Mes",[["","—"],...["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"].map((m,i)=>[pad(i+1),m])],mm);
+ const years=Array.from({length:76},(_,i)=>String(1865+i));if(yy&&!years.includes(yy))years.push(yy);
+ const year=select("Año",[["","—"],...years.map(y=>[y,y])],yy);
+ function sync(wanted){const max=year.value&&month.value?new Date(Date.UTC(+year.value,+month.value,0)).getUTCDate():31;day.replaceChildren(new Option("—",""));for(let i=1;i<=max;i++)day.add(new Option(String(i),pad(i)));day.value=+wanted<=max?wanted:"";month.disabled=!year.value||r.locked;day.disabled=!year.value||!month.value||r.locked;year.disabled=!!r.locked;}
+ sync(dd);
+ function change(e){e.stopPropagation();if(!year.value){month.value="";day.value=""}if(!month.value)day.value="";sync(day.value);const value=[year.value,month.value,day.value].filter(Boolean).join("-");const precision=form.querySelector('[name="datePrecision"]');const datePrecision=!value?"Sin determinar":precision?.value==="Aproximada"?"Aproximada":day.value?"Exacta":month.value?"Mes":"Año";if(form.applyPatch({start:value,datePrecision},e.target)&&precision)precision.value=datePrecision;}
+ for(const el of [day,month,year]){el.addEventListener("input",e=>e.stopPropagation());el.addEventListener("change",change)}
+ box.append(heading,row);return box;
+}
 function pair(...fields){const p=make("div",null,"pair");p.append(...fields);return p}
 function section(title,...fields){
  const det=make("details"),box=make("div");box.append(...fields);det.append(make("summary",title),box);return det;
@@ -715,7 +731,7 @@ function edit(r,focus=false,advanced=false,created=false){
    f.append(input(r,"from","Desde","select",opts),input(r,"to","Hacia","select",opts),input(r,"arrow","Mostrar flecha","checkbox"));
  }
  if(type==="correspondencia"){
-   f.append(input(r,"recordNumber","Identificador archivístico","text",[],{autocomplete:"off"}),input(r,"letterType","Tipo de correspondencia","select",["Carta","Postal","Telegrama","Otro"]),input(r,"start","Fecha de emisión de la carta","text",[],{placeholder:"AAAA-MM-DD",autocomplete:"off"}),input(r,"datePrecision","Precisión","select",["Sin determinar","Exacta","Aproximada","Mes","Año"]),input(r,"sender","Remitente"),input(r,"recipient","Destinatario"),input(r,"direction","Dirección","select",["Por identificar","Enviada por Pizzurno","Recibida por Pizzurno","Entre terceros"]),input(r,"origin","Lugar de emisión"),input(r,"destination","Lugar de destino"),input(r,"people","Personas mencionadas","textarea"),input(r,"institutions","Instituciones mencionadas","textarea"),input(r,"topics","Temas y palabras clave","textarea"),input(r,"body","Transcripción completa","textarea"),input(r,"excerpt","Fragmentos relevantes","textarea"),input(r,"meta","Archivo o institución"),input(r,"archiveFund","Fondo documental"),input(r,"page","Signatura, folio o página"),input(r,"reference","Referencia documental","textarea"),input(r,"certainty","Estado","select",["Por revisar","Documentada","Inferida"]),input(r,"transcriptionDoubts","Dudas de transcripción","textarea"),input(r,"showDate","Mostrar fecha","checkbox"));
+   f.append(input(r,"recordNumber","Identificador archivístico","text",[],{autocomplete:"off"}),input(r,"letterType","Tipo de correspondencia","select",["Carta","Postal","Telegrama","Otro"]),letterDate(r,f),input(r,"datePrecision","Precisión","select",["Sin determinar","Exacta","Aproximada","Mes","Año"]),input(r,"sender","Remitente"),input(r,"recipient","Destinatario"),input(r,"direction","Dirección","select",["Por identificar","Enviada por Pizzurno","Recibida por Pizzurno","Entre terceros"]),input(r,"origin","Lugar de emisión"),input(r,"destination","Lugar de destino"),input(r,"people","Personas mencionadas","textarea"),input(r,"institutions","Instituciones mencionadas","textarea"),input(r,"topics","Temas y palabras clave","textarea"),input(r,"body","Transcripción completa","textarea"),input(r,"excerpt","Fragmentos relevantes","textarea"),input(r,"meta","Archivo o institución"),input(r,"archiveFund","Fondo documental"),input(r,"page","Signatura, folio o página"),input(r,"reference","Referencia documental","textarea"),input(r,"certainty","Estado","select",["Por revisar","Documentada","Inferida"]),input(r,"transcriptionDoubts","Dudas de transcripción","textarea"),input(r,"showDate","Mostrar fecha","checkbox"));
    const box=make("div"),picker=make("input");picker.type="file";picker.multiple=true;picker.accept=".pdf,.png,.jpg,.jpeg,.webp";const lab=make("label","Adjuntar facsímiles (PDF o imágenes)");lab.append(picker);f.append(lab,box);
    const show=()=>{box.replaceChildren();const cur=find(r.id);for(const a of JSON.parse(cur.attachments||"[]")){const row=make("div",null,"actions");row.append(make("small",a.name),button("Ver original",()=>view(cur,files[a.id])));if(!cur.locked)row.append(button("Quitar",()=>{if(f.applyPatch({attachments:JSON.stringify(JSON.parse(find(r.id).attachments||"[]").filter(x=>x.id!==a.id))},picker))show()}));box.append(row)}};
    picker.onchange=async()=>{if(busy)return;busy=true;try{const added=[];for(const file of picker.files){const data=await readFile(file);if(currentForm!==f)return;const id=D.uid();files[id]=data;added.push({id,name:file.name})}if(currentForm===f&&f.applyPatch({attachments:JSON.stringify([...JSON.parse(find(r.id).attachments||"[]"),...added])},picker))show()}catch(e){notice(e.message)}finally{busy=false;picker.value=""}};show();
