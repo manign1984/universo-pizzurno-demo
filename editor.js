@@ -500,6 +500,9 @@ function input(r,key,label,type="text",values=[],attrs={}){
  const el=make(type==="textarea"?"textarea":type==="select"?"select":"input");
  if(el.tagName==="INPUT")el.type=type;
  el.name=key;
+ el.dataset.field=key;
+ el.setAttribute("autocomplete","off");
+ if(el.tagName==="INPUT"&&type==="text"){el.setAttribute("autocapitalize","off");el.setAttribute("spellcheck","false");}
  for(const option of values){
    const [v,t]=Array.isArray(option)?option:[option,option];
    el.add(new Option(t,v));
@@ -517,7 +520,7 @@ function fieldValue(field){
 }
 function formFor(title,save){
  mount(title);
- const form=make("form");currentForm=form;inspector.append(form);
+ const form=make("form");form.setAttribute("autocomplete","off");currentForm=form;inspector.append(form);
  const errors=new Map();
  function error(field,message){
    if(!field)return;
@@ -537,7 +540,7 @@ function formFor(title,save){
    if((field.type==="number"&&field.value==="")||!field.validity.valid){
      error(field,field.validationMessage||"Ingresá un valor válido.");return;
    }
-   form.applyPatch({[field.name]:fieldValue(field)},field);
+   form.applyPatch({[field.dataset.field||field.name]:fieldValue(field)},field);
  }
  form.oninput=e=>{if(!e.isComposing)apply(e.target)};
  form.onchange=e=>{apply(e.target);liveGroup=null};
@@ -712,7 +715,7 @@ function edit(r,focus=false,advanced=false,created=false){
    f.append(input(r,"from","Desde","select",opts),input(r,"to","Hacia","select",opts),input(r,"arrow","Mostrar flecha","checkbox"));
  }
  if(type==="correspondencia"){
-   f.append(input(r,"recordNumber","Número de registro"),input(r,"letterType","Tipo de correspondencia","select",["Carta","Postal","Telegrama","Otro"]),input(r,"start","Fecha","text",[],{placeholder:"AAAA-MM-DD"}),input(r,"datePrecision","Precisión","select",["Sin determinar","Exacta","Aproximada","Mes","Año"]),input(r,"sender","Remitente"),input(r,"recipient","Destinatario"),input(r,"direction","Dirección","select",["Por identificar","Enviada por Pizzurno","Recibida por Pizzurno","Entre terceros"]),input(r,"origin","Lugar de emisión"),input(r,"destination","Lugar de destino"),input(r,"people","Personas mencionadas","textarea"),input(r,"institutions","Instituciones mencionadas","textarea"),input(r,"topics","Temas y palabras clave","textarea"),input(r,"body","Transcripción completa","textarea"),input(r,"excerpt","Fragmentos relevantes","textarea"),input(r,"meta","Archivo o institución"),input(r,"archiveFund","Fondo documental"),input(r,"page","Signatura, folio o página"),input(r,"reference","Referencia documental","textarea"),input(r,"certainty","Estado","select",["Por revisar","Documentada","Inferida"]),input(r,"transcriptionDoubts","Dudas de transcripción","textarea"),input(r,"showDate","Mostrar fecha","checkbox"));
+   f.append(input(r,"recordNumber","Identificador archivístico","text",[],{autocomplete:"off"}),input(r,"letterType","Tipo de correspondencia","select",["Carta","Postal","Telegrama","Otro"]),input(r,"start","Fecha de emisión de la carta","text",[],{placeholder:"AAAA-MM-DD",autocomplete:"off"}),input(r,"datePrecision","Precisión","select",["Sin determinar","Exacta","Aproximada","Mes","Año"]),input(r,"sender","Remitente"),input(r,"recipient","Destinatario"),input(r,"direction","Dirección","select",["Por identificar","Enviada por Pizzurno","Recibida por Pizzurno","Entre terceros"]),input(r,"origin","Lugar de emisión"),input(r,"destination","Lugar de destino"),input(r,"people","Personas mencionadas","textarea"),input(r,"institutions","Instituciones mencionadas","textarea"),input(r,"topics","Temas y palabras clave","textarea"),input(r,"body","Transcripción completa","textarea"),input(r,"excerpt","Fragmentos relevantes","textarea"),input(r,"meta","Archivo o institución"),input(r,"archiveFund","Fondo documental"),input(r,"page","Signatura, folio o página"),input(r,"reference","Referencia documental","textarea"),input(r,"certainty","Estado","select",["Por revisar","Documentada","Inferida"]),input(r,"transcriptionDoubts","Dudas de transcripción","textarea"),input(r,"showDate","Mostrar fecha","checkbox"));
    const box=make("div"),picker=make("input");picker.type="file";picker.multiple=true;picker.accept=".pdf,.png,.jpg,.jpeg,.webp";const lab=make("label","Adjuntar facsímiles (PDF o imágenes)");lab.append(picker);f.append(lab,box);
    const show=()=>{box.replaceChildren();const cur=find(r.id);for(const a of JSON.parse(cur.attachments||"[]")){const row=make("div",null,"actions");row.append(make("small",a.name),button("Ver original",()=>view(cur,files[a.id])));if(!cur.locked)row.append(button("Quitar",()=>{if(f.applyPatch({attachments:JSON.stringify(JSON.parse(find(r.id).attachments||"[]").filter(x=>x.id!==a.id))},picker))show()}));box.append(row)}};
    picker.onchange=async()=>{if(busy)return;busy=true;try{const added=[];for(const file of picker.files){const data=await readFile(file);if(currentForm!==f)return;const id=D.uid();files[id]=data;added.push({id,name:file.name})}if(currentForm===f&&f.applyPatch({attachments:JSON.stringify([...JSON.parse(find(r.id).attachments||"[]"),...added])},picker))show()}catch(e){notice(e.message)}finally{busy=false;picker.value=""}};show();
