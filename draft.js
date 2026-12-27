@@ -3,7 +3,7 @@ const Draft=(()=>{
  const types={persona:"Persona",institucion:"Institución",suceso:"Acontecimiento",fuente:"Fuente",vinculo:"Vínculo",texto:"Texto",forma:"Forma",marco:"Marco",medio:"Medios",nota:"Nota",correspondencia:"Correspondencia"};
  const dated=["persona","institucion","suceso","fuente","vinculo","correspondencia"];
  const theme={persona:"#08777a",institucion:"#a76418",suceso:"#65529a",fuente:"#576f87",vinculo:"#49677b",texto:"#173541",forma:"#4b8e92",marco:"#567289",medio:"#506577",nota:"#92651e",correspondencia:"#f6bd55",paper:"#ffffff"};
- const limits=Object.freeze({maxZoom:4096,minScale:.01,maxScale:200,minTextSize:1,maxTextSize:160,minY:-2430,maxY:2970,maxW:48000,maxH:36000});
+ const limits=Object.freeze({maxZoom:4096,minScale:.01,maxScale:200,minTextSize:1,maxTextSize:160,minY:-1000000,maxY:1000540,maxW:48000,maxH:36000});
  const paper=Object.freeze({width:297/25.4*96,height:210/25.4*96});
  const textFonts=Object.freeze({Proyecto:"",Arial:"Arial,sans-serif",Georgia:"Georgia,serif","Times New Roman":"Times New Roman,serif",Verdana:"Verdana,sans-serif","Trebuchet MS":"Trebuchet MS,sans-serif","Courier New":"Courier New,monospace",Monoespaciada:"monospace"});
  const uid=()=>crypto.randomUUID();
