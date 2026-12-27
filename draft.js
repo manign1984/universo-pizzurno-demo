@@ -33,7 +33,8 @@ const Draft=(()=>{
    const scale=fitScale(z),s=scaleOf({scale},z);
    const linear=["Línea","Flecha","Flecha doble","Línea punteada"].includes(shape);
    const regular=["Triángulo","Rombo","Pentágono","Hexágono","Octógono","Estrella","Estrella de 8 puntas"].includes(shape);
-   const targetW=regular?150:180,targetH=linear?48:regular?150:120;
+   const verticalBracket=["Corchete izquierdo","Corchete derecho"].includes(shape),horizontalBracket=["Corchete superior","Corchete inferior"].includes(shape);
+   const targetW=verticalBracket?48:regular?150:180,targetH=verticalBracket?180:linear||horizontalBracket?48:regular?150:120;
    const unit=Math.min(1/s,limits.maxW/targetW,limits.maxH/targetH);
    return {scale,w:Math.max(45,Math.round(targetW*unit)),h:Math.max(24,Math.round(targetH*unit)),shapeUnit:unit};
  }
