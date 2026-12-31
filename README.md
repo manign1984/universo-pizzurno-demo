@@ -79,3 +79,9 @@ Respaldo inicial comprobado en la rama privada `datos-editor` antes de activar l
 ## 0.5.51 · Recordar conexión en esta computadora (31/12/2026)
 
 Por solicitud del propietario, el editor ofrece recordar la autorización en el perfil local del navegador y reconectarse automáticamente al iniciar. Una única entrada de la clave existente es necesaria tras actualizar desde 0.5.50. El token se almacena en IndexedDB cifrado con AES-GCM y una clave local no exportable de Web Crypto. No se envía al repositorio público ni se incluye en los respaldos. La protección no equivale a una bóveda: otros scripts del mismo origen web o personas con acceso al perfil local podrían utilizar la autorización. Usar solo en un perfil propio de confianza. **Desconectar y olvidar** elimina la autorización recordada; si vence o se revoca, será necesario introducir una nueva. Los datos privados y el historial de GitHub siguen separados del código público. Las discrepancias entre borradores conservan la confirmación de reconciliación existente. Pruebas: `node test-credential-store.js` y las ocho suites anteriores.
+
+## 0.5.52 · Ejes por fuente documental
+
+Las fichas de acontecimiento con `sourceLane` se presentan en un renglón identificado por la fuente asociada. Los marcadores cercanos se agrupan visualmente y permiten abrir cada ficha individual; sin fecha o fuera del eje, las fichas siguen disponibles en la biblioteca. No se publican registros privados en el repositorio de la interfaz.
+
+La lectura sincronizada solicita metadatos en formato object de GitHub y recupera el blob cuando el archivo supera 1 MB, sin modificar las credenciales.

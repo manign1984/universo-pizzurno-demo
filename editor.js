@@ -382,6 +382,59 @@ function paintArchives(root,mapped,dims){
    }
  }
 }
+// Source-based lanes are a presentation of normal editable event cards.
+// At dense zoom levels, groups open a list rather than hiding overlapping cards.
+function isSourceEvent(r){return r.type==="suceso"&&r.sourceLane&&!!r.source}
+function showSourceEvents(records,title){
+ if(!leave())return;
+ clearPanel();mount(title);
+ const ordered=records.slice().sort((a,b)=>(D.at(a)??Infinity)-(D.at(b)??Infinity)||a.recordNumber?.localeCompare(b.recordNumber||"")||a.title.localeCompare(b.title));
+ inspector.append(make("p",ordered.length+" acontecimientos. Seleccioná una ficha para consultarla o editarla.","muted"));
+ for(const r of ordered){
+   const b=button(period(r)+" · "+r.title,()=>activateRecord(find(r.id),true),"archive-list-entry");
+   b.title=r.reference||r.title;inspector.append(b);
+ }
+ refresh();
+}
+function paintSourceLanes(root,mapped,dims){
+ const rows=new Map(),marked=new Set();
+ for(const n of mapped.values()){
+   if(!isSourceEvent(n.r)||!n.p)continue;
+   const key=n.r.source+"|"+n.r.y;
+   if(!rows.has(key))rows.set(key,[]);rows.get(key).push(n);
+ }
+ for(const row of rows.values()){
+   const r=row[0].r,y=row[0].p.y,source=find(r.source);
+   if(y < -45||y>dims.h+45)continue;
+   const line=make("div",null,"source-lane-line");place(line,0,y);line.style.setProperty("--tone",tone(r));root.append(line);
+   const label=button(source?.title||"Acontecimientos de la fuente",()=>showSourceEvents(items().filter(i=>isSourceEvent(i)&&i.source===r.source),source?.title||"Acontecimientos"),"source-lane-label");
+   place(label,8,y-34);label.style.setProperty("--tone",tone(r));root.append(label);
+   const visible=row.filter(n=>n.p.x>=-100&&n.p.x<=dims.w+100);
+   const groups=archiveGroups(visible,84);
+   for(let i=0;i<groups.length;i++){
+     const group=groups[i],first=group[0],x=first.p.x,cluster=group.length>1;
+     const gap=Math.min(i?x-groups[i-1][0].p.x:Infinity,i+1<groups.length?groups[i+1][0].p.x-x:Infinity);
+     // A well-separated card uses the exact same rendering and controls
+     // as one created manually with the Acontecimiento button.
+     if(!cluster&&first.w>=65&&first.h>=30&&first.w<gap-12&&first.w<dims.w*.8)continue;
+     group.forEach(n=>marked.add(n.r.id));
+     const active=group.find(n=>n.r.id===selected),record=first.r;
+     const b=button(cluster?"◆ "+group.length:"◆ "+period(record),e=>{
+       if(cluster)showSourceEvents(group.map(n=>n.r),source?.title||"Acontecimientos");
+       else if(e.detail===0)activateRecord(record,true);
+     },"archive-marker source-event-marker");
+     place(b,x,y);b.style.width=Math.min(78,Math.max(36,gap-6))+"px";
+     b.style.setProperty("--tone",tone(record));b.style.opacity=record.opacity/100;
+     b.dataset.id=(active||first).r.id;
+     b.title=group.map(n=>n.r.title).join("\n");
+     b.setAttribute("aria-label",cluster?group.length+" acontecimientos · "+(source?.title||"Fuente"):K.suceso+" · "+record.title);
+     b.setAttribute("aria-pressed",String(!!active));
+     if(cluster)b.onpointerdown=e=>{if(!spacePan)e.stopPropagation()};else b.onpointerdown=e=>startDrag(e,record,b);
+     root.append(b);
+   }
+ }
+ return marked;
+}
 function paint(){
  if(!ready)return;
  const focused=document.activeElement?.dataset?.id;
@@ -410,8 +463,9 @@ function paint(){
    label.style.setProperty("--tone",tone(r));label.style.transform="translate(-50%,-50%) scale("+s+")";f.append(label);
  }
  paintArchives(f,mapped,dims);
+ const sourceMarked=paintSourceLanes(f,mapped,dims);
  for(const {r,p,w,h,scale,original} of mapped.values()){
-   if(textSession?.item.id===r.id||archiveFrame(r)||archiveLetter(r))continue;
+   if(textSession?.item.id===r.id||archiveFrame(r)||archiveLetter(r)||sourceMarked.has(r.id))continue;
    // Text may grow beyond its stored minimum height, so don't cull it vertically on that basis.
    if(!p||(w<.75&&h<.75&&selected!==r.id)||p.x < -w/2||p.x>dims.w+w/2||(r.type!=="texto"&&(!original||(original.kind==="image"&&original.size?.w))&&(p.y < -h/2||p.y>dims.h+h/2)))continue;
    const b=button("",e=>{if(e.detail===0)activateRecord(r)},"item "+r.type+(r.locked?" locked":""));
@@ -920,6 +974,11 @@ function edit(r,focus=false,advanced=false,created=false){
  f.append(actions);
  const name={persona:"Nombre y apellido",institucion:"Nombre de la institución",suceso:"Acontecimiento",fuente:"Título de la fuente",vinculo:"Nombre del vínculo",texto:"Texto",nota:"Título de la nota",medio:"Título del recurso",marco:"Nombre del marco",forma:"Etiqueta de la forma",correspondencia:"Título de la carta"};
  f.append(input(r,"title",name[type],type==="texto"?"textarea":"text",[],{required:true}));
+ if(type==="fuente"&&items().some(i=>isSourceEvent(i)&&i.source===r.id)){
+   f.append(button("Consultar acontecimientos de esta fuente",()=>showSourceEvents(items().filter(i=>isSourceEvent(i)&&i.source===r.id),r.title)));
+   const first=items().find(i=>isSourceEvent(i)&&i.source===r.id&&anchor(i));
+   if(first)f.append(button("Ir al eje de acontecimientos",()=>{const a=anchor(first);if(a)canvas.moveTo({...a,z:canvas.camera.z},true)}));
+ }
  if(type==="vinculo"){
    const opts=[["ego","Pablo Antonio Pizzurno"],...items().filter(i=>i.type!=="vinculo").map(i=>[i.id,K[i.type]+" · "+i.title])];
    f.append(input(r,"from","Desde","select",opts),input(r,"to","Hacia","select",opts),input(r,"arrow","Mostrar flecha","checkbox"));

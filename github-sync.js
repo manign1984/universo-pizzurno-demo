@@ -43,7 +43,7 @@ const PizzurnoSync=(()=>{
    if(!/^github_pat_[A-Za-z0-9_]+$/.test(token))throw Error("Usá un token de acceso detallado (fine-grained) de GitHub.");
    async function req(path,method="GET",body){
      if(!token)throw Error("Sesión desconectada.");
-     const res=await fetcher(ROOT+path,{method,headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+token,"X-GitHub-Api-Version":"2022-11-28",...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:"no-store",redirect:"error",credentials:"omit",referrerPolicy:"no-referrer"});
+     const res=await fetcher(ROOT+path,{method,headers:{Accept:path.startsWith("/contents/")?"application/vnd.github.object+json":"application/vnd.github+json",Authorization:"Bearer "+token,"X-GitHub-Api-Version":"2022-11-28",...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:"no-store",redirect:"error",credentials:"omit",referrerPolicy:"no-referrer"});
      if(!res.ok){let e=Error(({401:"La autorización caducó o no es válida.",403:"GitHub rechazó la operación. Revisá los permisos o el límite de solicitudes.",404:"No se encontró el repositorio, rama o archivo autorizado.",409:"Conflicto de versiones. No se sobrescribieron datos.",422:"GitHub rechazó el cambio. Puede existir una versión posterior."})[res.status]||"GitHub no respondió correctamente ("+res.status+").");e.status=res.status;throw e}
      return res.json();
    }
