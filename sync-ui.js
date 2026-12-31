@@ -3,7 +3,8 @@
 const SyncUI=(()=>{
  const $=id=>document.getElementById(id),S=PizzurnoSync;
  function attach(D,editor){
-   let api=null,base=null,remote=null,timer=null,locked=false,conflict=false;
+   let api=null,base=null,remote=null,timer=null,locked=false,conflict=false,remembered=false;
+   const credentials=PizzurnoCredentials.create();
    const dialog=$("syncDialog"),status=$("cloudStatus"),msg=$("syncMessage");
    const snapshot=()=>editor.snapshot();
    const dirty=()=>!remote||!S.equal(snapshot(),remote);
@@ -16,9 +17,10 @@ const SyncUI=(()=>{
      $("syncSave").disabled=!api||!base||locked||conflict;
      $("syncHistory").disabled=!api||locked;
      $("syncPull").disabled=!api||locked;
-     $("syncDisconnect").disabled=!api||locked;
+     $("syncDisconnect").disabled=(!api&&!remembered)||locked;
      $("syncConnect").disabled=locked||!!api||editor.preview;
      $("syncToken").disabled=locked||!!api||editor.preview;
+     $("syncRemember").disabled=locked||!!api||editor.preview;
      $("syncClose").disabled=locked&&dialog.open;
    }
    function changed(){
@@ -78,15 +80,48 @@ const SyncUI=(()=>{
    $("syncOpen").onclick=()=>{if(editor.finish()){dialog.showModal();update(status.textContent)}};
    $("syncClose").onclick=()=>{if(!locked)dialog.close()};
    dialog.addEventListener("cancel",e=>{if(locked)e.preventDefault()});
-   $("syncConnect").onclick=()=>action(async()=>{
+   async function connect(value,remember,alreadySaved=false){
      if(editor.preview)throw Error("La conexión está deshabilitada en la vista de prueba.");
+     try{
+       api=S.client(value);
+       await reconcile();
+       if(remember){
+         try{if(!alreadySaved)await credentials.remember(value);remembered=true}
+         catch{update("Conectado; no se pudo recordar la clave en este navegador.")}
+       }else if(remembered){
+         await credentials.forget();remembered=false;
+       }
+     }catch(e){
+       if(!base){api?.disconnect();api=null}
+       if(e.status===401){await credentials.forget().catch(()=>{});remembered=false;throw Error("La autorización venció o es inválida. Introducí una nueva clave.")}
+       throw e;
+     }finally{value=""}
+   }
+   $("syncConnect").onclick=()=>action(async()=>{
      let value=$("syncToken").value.trim();$("syncToken").value="";
-     try{api=S.client(value)}finally{value=""}
-     try{await reconcile()}catch(e){if(!base){api.disconnect();api=null}throw e}
+     if(!value&&remembered)value=await credentials.read();
+     if(!value)throw Error("Introducí la clave de acceso de GitHub.");
+     try{await connect(value,$("syncRemember").checked)}finally{value=""}
    });
+   async function autoConnect(){
+     if(editor.preview)return;
+     // Begin after editor initialization, without opening a dialog or writing
+     // to the project. Reconcile still prompts only for genuinely different data.
+     await action(async()=>{
+       let value;
+       try{value=await credentials.read()}catch{remembered=true;throw Error("No se pudo recuperar la autorización local. Introducí la clave o desconectá y olvidá.")}
+       if(!value){update("GitHub desconectado");return}
+       remembered=true;$("syncRemember").checked=true;
+       try{await connect(value,true,true)}finally{value=""}
+     });
+   }
    $("syncSave").onclick=()=>save();
    $("syncPull").onclick=()=>action(reconcile);
-   $("syncDisconnect").onclick=()=>{clearTimeout(timer);api?.disconnect();api=null;base=null;remote=null;conflict=false;$("syncVersions").replaceChildren();update("GitHub desconectado")};
+   $("syncDisconnect").onclick=()=>action(async()=>{
+     clearTimeout(timer);api?.disconnect();api=null;base=null;remote=null;conflict=false;$("syncVersions").replaceChildren();
+     try{await credentials.forget();remembered=false;update("GitHub desconectado · clave olvidada")}
+     catch{remembered=true;throw Error("Desconectado, pero no se pudo eliminar la clave local. Probá desconectar de nuevo.")}
+   });
    $("syncHistory").onclick=()=>action(async()=>{
      const versions=await api.history(),list=$("syncVersions");list.replaceChildren();
      for(const v of versions){
@@ -104,7 +139,9 @@ const SyncUI=(()=>{
      update("Historial de GitHub · "+versions.length+" versiones recientes");
    });
    $("syncAuto").onchange=()=>{if($("syncAuto").checked)changed();else clearTimeout(timer)};
-   update(editor.preview?"Vista de prueba · conexión desactivada":"GitHub desconectado");return {changed,unbacked:()=>!!api&&dirty()};
+   update(editor.preview?"Vista de prueba · conexión desactivada":"GitHub desconectado");
+   if(!editor.preview)setTimeout(autoConnect,0);
+   return {changed,unbacked:()=>!!api&&dirty()};
  }
  return {attach};
 })();

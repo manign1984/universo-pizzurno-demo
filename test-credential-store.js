@@ -1,0 +1,22 @@
+"use strict";
+const assert=require("node:assert/strict"),{webcrypto}=require("node:crypto"),C=require("./credential-store");
+(async()=>{
+ let record=null;
+ const storage={get:async()=>structuredClone(record),put:async x=>{record=structuredClone(x)},clear:async()=>{record=null}};
+ const first=C.create(storage,webcrypto);
+ assert.equal(await first.read(),null);
+ await assert.rejects(first.remember("invalid"),/inválida/);
+ await first.remember("github_pat_PRUEBA_123");
+ assert.equal(record.key.extractable,false);
+ assert.ok(!JSON.stringify(record).includes("github_pat_PRUEBA_123"));
+ assert.equal(record.iv.length,12);
+ const reopened=C.create(storage,webcrypto);
+ assert.equal(await reopened.read(),"github_pat_PRUEBA_123");
+ const original=structuredClone(record);
+ record.iv[0]^=1;
+ await assert.rejects(reopened.read());
+ record=original;
+ await reopened.forget();
+ assert.equal(await first.read(),null);
+ console.log("Autorización local: cifrado, recuperación desde otra instancia, rechazo de alteración y olvido comprobados.");
+})().catch(e=>{console.error(e);process.exitCode=1});
