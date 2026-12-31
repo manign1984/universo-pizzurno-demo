@@ -62,3 +62,16 @@ Abrí `index.html` en un navegador o visitá el sitio de GitHub Pages. No requie
 - Pruebas: `node test-reader-window.js` y las cinco suites previas; validación offline de una copia privada de 270 elementos (sin incorporarla al repositorio). La comprobación visual en navegador queda separada de estas pruebas. 
 
 **Verificación posterior a la publicación:** GitHub Pages sirvió `editor.js?v=0.5.49`. Se comprobó visualmente la botonera, el eje cronológico, una ficha existente de correspondencia y el lector con facsímil (PDF con acceso autorizado) y transcripción. Se probó arrastrar, redimensionar, maximizar, restaurar y cerrar el lector; sin errores de consola observados ni alteración del recuento de registros locales. Las siete suites, incluida `test-correspondencia.js`, pasan. La copia completa no se reimportó en el navegador real para evitar reemplazar el borrador más reciente.
+
+## 0.5.50 (publicada; activación personal pendiente) · Guardado privado y versionado
+
+La rama de datos `datos-editor` del repositorio **privado** `manign1984/universo-pizzurno` contiene el estado del editor en `editor/estado.json`. No modificar la rama main histórica. La versión pública no contiene datos privados ni credenciales.
+
+- Conectar mediante un token personal de acceso detallado (fine-grained), con expiración y acceso exclusivamente a este repositorio, permiso Contents lectura/escritura. El token permanece en memoria durante la sesión de la pestaña; no se persiste ni se comparte. Desconectar o recargar lo descarta. No pegar credenciales en el chat ni en commits.
+- Guardado manual y automático tras 30 segundos de inactividad (si no hay una edición de texto pendiente). Cada cambio confirmado genera un commit con control de concurrencia y lectura posterior de verificación. Si cambia la rama o falla la red, se detiene la sincronización y se conserva la copia local.
+- El historial remoto muestra hasta 50 cambios recientes. Restaurar una versión crea un nuevo commit; no reescribe el pasado. Las versiones más antiguas siguen accesibles desde GitHub.
+- La importación aditiva acepta copias del editor, conserva IDs, fuentes y adjuntos, agrega solo registros nuevos y rechaza todo el lote si hay IDs con contenido distinto. El guardado local y su historial anterior permanecen disponibles.
+- No hay servicio externo, OAuth ni token permanente. La conexión debe autorizarse nuevamente al recargar. Archivos JSON de hasta 40 MB; para mayores tamaños se necesita una arquitectura con almacenamiento documental separado. Las imágenes de previsualización descargables no forman parte de la copia JSON; los adjuntos originales incluidos sí.
+- Prueba remota real pendiente de autorización del usuario. `node test-github-sync.js` verifica API simulada y conflictos; las siete suites anteriores continúan funcionando.
+
+Respaldo inicial comprobado en la rama privada `datos-editor` antes de activar la interfaz. La vista aislada de prueba mostró el editor, la botonera nueva y el modal de conexión, sin errores de consola. Las pruebas no usan credenciales reales. La activación requiere que su propietario cree y use un token limitado al repositorio privado.

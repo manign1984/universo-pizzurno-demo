@@ -26,10 +26,12 @@ function shapeGraphic(name,w,h,color,weight=2,fill=color+"19",unit=1){
  return svg;
 }
 const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
+let sync=null;
 let db,rev=0,saving=false,saveQueued=false,failed=false,ready=false,selected="",files={},cursor=0,history=[{doc:D.blank(),time:Date.now(),label:"Inicio"}],currentForm,drag,busy=false,liveGroup=null;
 const doc=()=>history[cursor].doc,items=()=>doc().items,find=id=>items().find(r=>r.id===id),tone=r=>r.color||doc().colors[r.type];
 const small=()=>matchMedia("(max-width:1060px)").matches;
-const storageKey="universo-pizzurno-editor-v1";
+const previewMode=location.pathname.endsWith("/editor-sync-preview.html");
+const storageKey=previewMode?"universo-pizzurno-sync-preview-v1":"universo-pizzurno-editor-v1";
 let timer,spacePan=false,activeKind="",textSession=null,reading=null,previewCache={};
 function notice(text){$("alert").textContent=text;$("alert").hidden=false;clearTimeout(timer);timer=setTimeout(()=>$("alert").hidden=true,5200)}
 function status(text,error=false){$("saving").textContent=text;$("saving").classList.toggle("error",error)}
@@ -89,10 +91,10 @@ function commit(next,label,id="",options={}){
  }
  cursor=history.length-1;
  if(!options.live)clearPanel();
- liveGroup=options.live?group:null;selected=id;refresh();persist();
+ liveGroup=options.live?group:null;selected=id;refresh();persist();sync?.changed();
  return true;
 }
-function jump(i){if(i<0||i>=history.length||!leave())return;cursor=i;clearPanel();refresh();persist()}
+function jump(i){if(i<0||i>=history.length||!leave())return;cursor=i;clearPanel();refresh();persist();sync?.changed()}
 function refresh(){
  $("undo").disabled=cursor===0&&!textPending();$("redo").disabled=cursor===history.length-1||textPending();
  stage.style.setProperty("--paper",doc().colors.paper);
@@ -1070,6 +1072,22 @@ $("jsonFile").onchange=async e=>{
  }catch(err){notice("No se abrió la copia. "+err.message)}finally{busy=false}
 };
 $("restore").onclick=()=>{if(leave())$("jsonFile").click()};
+$("addCopy").onclick=()=>{if(leave())$("addCopyFile").click()};
+$("addCopyFile").onchange=async e=>{
+ const file=e.target.files[0];e.target.value="";if(!file)return;busy=true;
+ try{
+  const raw=await file.text(),data=D.read(raw),merged=PizzurnoSync.merge(D,D.bundle(doc(),files),data);
+  if(merged.conflicts.length)throw Error(merged.conflicts.length+" identificadores tienen contenido diferente. No se incorporó nada.");
+  if(!merged.added){notice("La copia no contiene elementos nuevos.");return}
+  if(!confirm("Agregar "+merged.added+" elementos nuevos sin modificar los existentes?"))return;
+  const nextFiles={...files};const remap=new Map();const known=new Set(items().map(r=>r.id));
+  const added=merged.pack.doc.items.filter(r=>!known.has(r.id)).map(r=>{
+   const n={...r};function asset(id){if(!remap.has(id)){const next=Object.hasOwn(nextFiles,id)&&nextFiles[id]!==merged.pack.files[id]?D.uid():id;remap.set(id,next);nextFiles[next]=merged.pack.files[id]}return remap.get(id)}
+   if(n.file)n.file=asset(n.file);if(n.attachments)n.attachments=JSON.stringify(JSON.parse(n.attachments).map(a=>({...a,id:asset(a.id)})));return n;
+  });
+  const next={...doc(),items:[...items(),...added]};D.validate(next,nextFiles);files=nextFiles;commit(next,"Incorporar copia · "+added.length+" elementos");notice("Se incorporaron "+added.length+" elementos sin reemplazar los anteriores.");
+ }catch(err){notice("No se incorporó la copia. "+err.message)}finally{busy=false}
+};
 $("backup").onclick=download;$("history").onclick=revisions;$("style").onclick=styles;
 $("undo").onclick=()=>{if(textSession)finishText();jump(cursor-1)};$("redo").onclick=()=>{if(textSession)finishText();jump(cursor+1)};
 $("find").oninput=library;$("scope").onchange=library;
@@ -1232,7 +1250,7 @@ document.addEventListener("paste",e=>{
  }
  if(e.clipboardData.files.length){e.preventDefault();insertFile(e.clipboardData.files[0])}
 });
-window.addEventListener("beforeunload",e=>{if(textPending()||busy||saving||failed){e.preventDefault();e.returnValue=""}});
+window.addEventListener("beforeunload",e=>{if(textPending()||busy||saving||failed||sync?.unbacked()){e.preventDefault();e.returnValue=""}});
 async function init(){
  $("work").inert=true;
  let installed=false;
@@ -1258,7 +1276,21 @@ async function init(){
      notice("Se conservó el borrador local sin integrar el fondo. Podés consultarlo en la cronología.");
    }
  }
- ready=true;$("work").inert=false;
+ ready=true;
+ sync=SyncUI.attach(D,{
+  preview:previewMode,
+  snapshot:()=>D.bundle(doc(),files),
+  finish:()=>ready&&leave(),
+  canAuto:()=>ready&&!busy&&!textPending()&&!saving&&!drag,
+  adopt:(pack,label)=>{
+   const mapped={...files},newItems=pack.doc.items.map(r=>({...r})),map=new Map();
+   // Old local history must retain its original attachment IDs.
+   function asset(id){if(!map.has(id)){const next=Object.hasOwn(mapped,id)&&mapped[id]!==pack.files[id]?D.uid():id;map.set(id,next);mapped[next]=pack.files[id]}return map.get(id)}
+   for(const r of newItems){if(r.file)r.file=asset(r.file);if(r.attachments)r.attachments=JSON.stringify(JSON.parse(r.attachments).map(a=>({...a,id:asset(a.id)})))}
+   const next={...pack.doc,items:newItems};D.validate(next,mapped);files=mapped;commit(next,label);canvas.fit(false);
+  }
+ });
+ $("work").inert=false;
  refresh();canvas.syncViewport();
  // La vista inicial abarca el eje completo, igual que Vista general.
  canvas.fit(false);

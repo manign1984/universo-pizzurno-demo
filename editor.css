@@ -219,3 +219,17 @@
 #work #readerTranscript{font:15px/1.55 Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;overscroll-behavior:contain;flex:1;min-height:0;padding:12px 14px;background:#fff}
 #work .reader-empty{font-size:12px;text-align:center;padding:8px;line-height:1.4}
 @media(max-width:620px){#work .reader-head h2{font-size:12px}#work .reader-subhead{padding:5px;flex-wrap:wrap}#work #readerTranscript{font-size:13px;padding:8px}}
+
+#cloudStatus{font-size:11px;color:var(--muted);max-width:184px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#work #syncDialog{width:min(590px,calc(100vw - 28px));max-height:85vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:20px;color:inherit;background:#fff}
+#work #syncDialog::backdrop{background:#102c3b55}
+#work #syncDialog p{line-height:1.5;color:var(--muted)}
+#work #syncDialog .actions{margin:12px 0}
+#syncDialog #syncMessage{font-weight:650;color:#075b5c;overflow-wrap:anywhere}
+#syncVersions{max-height:240px;overflow:auto}
+
+#work #syncDialog .panelhead{padding:0 0 10px;border-bottom:1px solid var(--line);margin-bottom:12px}
+#work #syncDialog label{display:block;margin:8px 0;font-weight:600}
+#work #syncDialog label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;line-height:1.4}
+#work #syncDialog input[type=checkbox]{width:auto;min-width:16px;height:16px;margin:0}
+#work #syncDialog .actions{flex-wrap:wrap}

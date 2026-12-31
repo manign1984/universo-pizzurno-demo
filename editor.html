@@ -4,9 +4,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self'; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'">
 <title>Editor local · Universo Pizzurno</title>
 <link rel="stylesheet" href="styles.css?v=0.5.6">
-<link rel="stylesheet" href="editor.css?v=0.5.45">
+<link rel="stylesheet" href="editor.css?v=0.5.50">
 <link rel="stylesheet" href="reader-window.css?v=0.5.49">
 </head>
 <body id="work">
@@ -17,7 +18,7 @@
 <span id="saving" role="status">Abriendo…</span>
 <button id="backup" title="Descargar una copia de las fichas, notas y archivos locales">Descargar copia</button>
 <button id="restore" title="Abrir una copia, incorporar un fondo o vincular el índice y las páginas de correspondencia">Abrir copia</button><input id="jsonFile" type="file" accept=".json" hidden>
-<button id="history">Historial</button><button id="style">Estilo</button>
+<button id="history">Historial</button><button id="syncOpen">GitHub</button><span id="cloudStatus" role="status">GitHub desconectado</span><button id="addCopy" title="Agregar los elementos nuevos de una copia sin reemplazar el borrador">Incorporar copia</button><input id="addCopyFile" type="file" accept=".json" hidden><button id="style">Estilo</button>
 </header>
 <main class="workgrid">
 <aside id="library">
@@ -90,11 +91,19 @@
   </section>
 <dialog id="viewer"><div class="panelhead"><h2 id="viewerTitle"></h2><button id="dismiss" aria-label="Cerrar visor">×</button></div><div id="viewContent"></div></dialog>
 <dialog id="historicalDetail" aria-labelledby="historicalTitle"><form method="dialog"><h2 id="historicalTitle"></h2><p class="historical-detail-body"></p><button>Cerrar</button></form></dialog><dialog id="deleteDialog" aria-labelledby="deleteTitle" aria-describedby="deleteKind"><form method="dialog"><h2 id="deleteTitle">Eliminar elemento</h2><p id="deleteKind"></p><p id="deletePreview"></p><p>Los elementos guardados se pueden recuperar con Deshacer (Ctrl + Z).</p><div class="delete-actions"><button id="deleteCancel" value="cancel" autofocus>Cancelar</button><button class="delete-confirm" value="delete">Eliminar</button></div></form></dialog>
+<dialog id="syncDialog" aria-labelledby="syncTitle"><div class="panelhead"><h2 id="syncTitle">Resguardo privado en GitHub</h2><button id="syncClose" aria-label="Cerrar">×</button></div>
+<p>Conectá tu repositorio privado. El token solo vive en esta pestaña; no se guarda en el navegador ni en GitHub.</p>
+<label for="syncToken">Token de acceso detallado</label><input id="syncToken" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+<p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Crear token en GitHub</a> · Elegí solo <strong>universo-pizzurno</strong>, permiso Contents: lectura y escritura, con vencimiento.</p>
+<div class="actions"><button id="syncConnect" class="primary">Conectar</button><button id="syncDisconnect">Desconectar</button><button id="syncPull">Sincronizar</button><button id="syncSave">Guardar en GitHub</button><button id="syncHistory">Historial de GitHub</button></div>
+<label><input id="syncAuto" type="checkbox" checked> Guardar automáticamente después de 30 segundos sin cambios</label>
+<p id="syncMessage" role="status"></p><div id="syncVersions" aria-label="Versiones de GitHub"></div>
+</dialog>
 <div id="alert" role="alert" hidden></div>
 <script src="correspondencia.js?v=0.5.49"></script>
 <script src="reader-window.js?v=0.5.49"></script>
 <script src="world.js?v=0.5.49"></script><script src="camera.js?v=0.5.8"></script>
 <script src="biography.js?v=0.4.4"></script><script src="canvas.js?v=0.5.49"></script>
-<script src="draft.js?v=0.5.42"></script><script src="editor.js?v=0.5.49"></script>
+<script src="draft.js?v=0.5.42"></script><script src="github-sync.js?v=0.5.50"></script><script src="sync-ui.js?v=0.5.50"></script><script src="editor.js?v=0.5.50"></script>
 </body></html>
 

@@ -19,13 +19,14 @@ const SyncUI=(()=>{
      $("syncDisconnect").disabled=!api||locked;
      $("syncConnect").disabled=locked||!!api||editor.preview;
      $("syncToken").disabled=locked||!!api||editor.preview;
+     $("syncClose").disabled=locked&&dialog.open;
    }
    function changed(){
      clearTimeout(timer);
      if(!api||!base||conflict)return;
      if(!dirty()){update("Respaldado en GitHub");return}
      update("Cambios pendientes · copia local");
-     timer=setTimeout(()=>{if(!locked&&editor.canAuto()&&$("syncAuto").checked)save();else changed()},30000);
+     if($("syncAuto").checked)timer=setTimeout(()=>{if(!locked&&editor.canAuto())save();else changed()},30000);
    }
    async function action(fn){
      if(locked)return;locked=true;clearTimeout(timer);update("Consultando GitHub…");
@@ -75,7 +76,8 @@ const SyncUI=(()=>{
      update(dirty()?"Fusión pendiente de guardar":"Respaldado en GitHub · "+base.slice(0,7));
    }
    $("syncOpen").onclick=()=>{if(editor.finish()){dialog.showModal();update(status.textContent)}};
-   $("syncClose").onclick=()=>dialog.close();
+   $("syncClose").onclick=()=>{if(!locked)dialog.close()};
+   dialog.addEventListener("cancel",e=>{if(locked)e.preventDefault()});
    $("syncConnect").onclick=()=>action(async()=>{
      if(editor.preview)throw Error("La conexión está deshabilitada en la vista de prueba.");
      let value=$("syncToken").value.trim();$("syncToken").value="";
