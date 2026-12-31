@@ -234,7 +234,16 @@
 #work #syncDialog input[type=checkbox]{width:auto;min-width:16px;height:16px;margin:0}
 #work #syncDialog .actions{flex-wrap:wrap}
 
-/* A single horizontal lane per documentary source, independent of classifications. */
-#work .source-lane-line{position:absolute;width:100%;height:1px;background:var(--tone);opacity:.35;pointer-events:none}
-#work .source-lane-label{position:absolute;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tone);background:#fff;border:1px solid var(--tone);border-radius:4px;padding:3px 7px;font-size:11px;font-weight:650;pointer-events:auto;cursor:pointer}
-#work .source-event-marker{background:#fff;cursor:pointer}
+/* Documentary source identity: book-spine markers, ruled paper band,
+   and an editorial header. Only source-linked event lanes use these rules. */
+#work .source-lane-line{position:absolute;box-sizing:border-box;width:100%;height:40px;transform:translateY(-50%);background:var(--source-wash);border-block:1px solid var(--source-rule);pointer-events:none}
+#work .source-lane-line::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:var(--tone);opacity:.78}
+#work .source-lane-label{position:absolute;z-index:3;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;background:var(--tone);border:1px solid var(--tone);border-radius:4px 4px 2px 2px;padding:5px 10px;font:700 12px/16px Georgia,serif;letter-spacing:.1px;pointer-events:auto;cursor:pointer;box-shadow:0 2px 7px #34231620}
+#work .source-lane-label::before,#work .source-event-marker::before{content:"";display:inline-block;box-sizing:border-box;width:10px;height:12px;border:1px solid currentColor;border-left:3px solid currentColor;border-radius:1px 2px 2px 1px;margin-right:5px;vertical-align:-2px;box-shadow:inset 0 -2px 0 currentColor}
+#work .source-lane-label:hover{filter:brightness(1.12)}
+#work .source-event-marker{height:31px;min-height:31px;background:#fffaf2;border:1.5px solid var(--tone);border-left:4px solid var(--tone);border-radius:3px 6px 6px 3px;font-size:10px;font-weight:750;cursor:pointer;box-shadow:0 2px 5px #34231615}
+#work .source-event-marker.source-event-cluster{color:#fff;background:var(--tone);border-color:var(--tone);border-left-color:#ffffff70}
+#work .source-event-marker:hover{filter:brightness(.94)}
+#work .source-lane-card{background:#fffaf2;border-top:1px solid var(--tone);border-left:5px solid var(--tone);border-radius:3px 6px 6px 3px;box-shadow:0 3px 10px #34231619}
+#work .source-lane-card small:first-child{font-family:Georgia,serif;letter-spacing:.15px}
+#work .source-lane-label:focus-visible,#work .source-event-marker:focus-visible{outline:2px solid #087f83;outline-offset:3px}

@@ -85,3 +85,7 @@ Por solicitud del propietario, el editor ofrece recordar la autorización en el 
 Las fichas de acontecimiento con `sourceLane` se presentan en un renglón identificado por la fuente asociada. Los marcadores cercanos se agrupan visualmente y permiten abrir cada ficha individual; sin fecha o fuera del eje, las fichas siguen disponibles en la biblioteca. No se publican registros privados en el repositorio de la interfaz.
 
 La lectura sincronizada solicita metadatos en formato object de GitHub y recupera el blob cuando el archivo supera 1 MB, sin modificar las credenciales.
+
+## 0.5.53 · Identidad visual de los ejes documentales
+
+Cada eje obtiene un acento estable propio de su fuente, una banda de papel con doble regla, una cabecera editorial y marcadores con silueta de libro. Las fichas individuales mantienen sus controles originales y heredan el color de la fuente salvo modificación individual. El color se puede ajustar desde la ficha de la fuente. No se alteran los datos, posiciones, fechas ni las fuentes sin eje.

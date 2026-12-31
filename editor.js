@@ -28,7 +28,21 @@ function shapeGraphic(name,w,h,color,weight=2,fill=color+"19",unit=1){
 const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
 let sync=null;
 let db,rev=0,saving=false,saveQueued=false,failed=false,ready=false,selected="",files={},cursor=0,history=[{doc:D.blank(),time:Date.now(),label:"Inicio"}],currentForm,drag,busy=false,liveGroup=null;
-const doc=()=>history[cursor].doc,items=()=>doc().items,find=id=>items().find(r=>r.id===id),tone=r=>r.color||doc().colors[r.type];
+const doc=()=>history[cursor].doc,items=()=>doc().items,find=id=>items().find(r=>r.id===id);
+// A source is assigned a stable editorial palette, independently of event type.
+// Individual overrides and the source's Color control remain available.
+const sourcePalette=["#365C50","#375A83","#873E2E","#785F25","#73506B","#465D70"];
+function sourceAccent(id){
+ let hash=0;for(const c of id||"")hash=(Math.imul(hash,31)+c.charCodeAt(0))>>>0;
+ return sourcePalette[hash%sourcePalette.length];
+}
+const sourceTone=id=>find(id)?.color||sourceAccent(id);
+function defaultTone(r){
+ if(isSourceEvent(r))return sourceTone(r.source);
+ if(r.type==="fuente"&&items().some(i=>isSourceEvent(i)&&i.source===r.id))return sourceAccent(r.id);
+ return doc().colors[r.type];
+}
+const tone=r=>r.color||defaultTone(r);
 const small=()=>matchMedia("(max-width:1060px)").matches;
 const previewMode=location.pathname.endsWith("/editor-sync-preview.html");
 const storageKey=previewMode?"universo-pizzurno-sync-preview-v1":"universo-pizzurno-editor-v1";
@@ -405,10 +419,11 @@ function paintSourceLanes(root,mapped,dims){
  }
  for(const row of rows.values()){
    const r=row[0].r,y=row[0].p.y,source=find(r.source);
-   if(y < -45||y>dims.h+45)continue;
-   const line=make("div",null,"source-lane-line");place(line,0,y);line.style.setProperty("--tone",tone(r));root.append(line);
+   if(y < -56||y>dims.h+56)continue;
+   const accent=sourceTone(r.source);
+   const line=make("div",null,"source-lane-line");place(line,0,y);line.style.setProperty("--tone",accent);line.style.setProperty("--source-wash",accent+"12");line.style.setProperty("--source-rule",accent+"55");root.append(line);
    const label=button(source?.title||"Acontecimientos de la fuente",()=>showSourceEvents(items().filter(i=>isSourceEvent(i)&&i.source===r.source),source?.title||"Acontecimientos"),"source-lane-label");
-   place(label,8,y-34);label.style.setProperty("--tone",tone(r));root.append(label);
+   place(label,8,y-47);label.style.setProperty("--tone",accent);label.title=source?.title||"Acontecimientos de la fuente";root.append(label);
    const visible=row.filter(n=>n.p.x>=-100&&n.p.x<=dims.w+100);
    const groups=archiveGroups(visible,84);
    for(let i=0;i<groups.length;i++){
@@ -419,12 +434,12 @@ function paintSourceLanes(root,mapped,dims){
      if(!cluster&&first.w>=65&&first.h>=30&&first.w<gap-12&&first.w<dims.w*.8)continue;
      group.forEach(n=>marked.add(n.r.id));
      const active=group.find(n=>n.r.id===selected),record=first.r;
-     const b=button(cluster?"◆ "+group.length:"◆ "+period(record),e=>{
+     const b=button(cluster?String(group.length):period(record),e=>{
        if(cluster)showSourceEvents(group.map(n=>n.r),source?.title||"Acontecimientos");
        else if(e.detail===0)activateRecord(record,true);
-     },"archive-marker source-event-marker");
+     },"archive-marker source-event-marker"+(cluster?" source-event-cluster":""));
      place(b,x,y);b.style.width=Math.min(78,Math.max(36,gap-6))+"px";
-     b.style.setProperty("--tone",tone(record));b.style.opacity=record.opacity/100;
+     b.style.setProperty("--tone",cluster?accent:tone(record));b.style.opacity=record.opacity/100;
      b.dataset.id=(active||first).r.id;
      b.title=group.map(n=>n.r.title).join("\n");
      b.setAttribute("aria-label",cluster?group.length+" acontecimientos · "+(source?.title||"Fuente"):K.suceso+" · "+record.title);
@@ -468,7 +483,7 @@ function paint(){
    if(textSession?.item.id===r.id||archiveFrame(r)||archiveLetter(r)||sourceMarked.has(r.id))continue;
    // Text may grow beyond its stored minimum height, so don't cull it vertically on that basis.
    if(!p||(w<.75&&h<.75&&selected!==r.id)||p.x < -w/2||p.x>dims.w+w/2||(r.type!=="texto"&&(!original||(original.kind==="image"&&original.size?.w))&&(p.y < -h/2||p.y>dims.h+h/2)))continue;
-   const b=button("",e=>{if(e.detail===0)activateRecord(r)},"item "+r.type+(r.locked?" locked":""));
+   const b=button("",e=>{if(e.detail===0)activateRecord(r)},"item "+r.type+(r.locked?" locked":"")+(isSourceEvent(r)?" source-lane-card":""));
    place(b,p.x,p.y);b.dataset.id=r.id;b.title=r.title;b.setAttribute("aria-label",K[r.type]+" · "+r.title);b.setAttribute("aria-pressed",String(selected===r.id));
    b.style.setProperty("--tone",tone(r));
    Object.assign(b.style,{width:r.w+"px",height:r.h+"px",opacity:r.opacity/100,fontSize:r.size+"px",fontFamily:font(),color:tone(r),textAlign:({Centro:"center",Derecha:"right"}[r.align]||"left")});
@@ -957,7 +972,7 @@ function edit(r,focus=false,advanced=false,created=false){
    const item={...current,...patch};
    if(type==="correspondencia"&&"direction" in patch&&!item.archiveCollection){item.color=({"Enviada por Pizzurno":"#f6bd55","Recibida por Pizzurno":"#92b5d8","Entre terceros":"#a6c5a1","Por identificar":"#d6d6d6"})[item.direction];}
    if(!item.title?.trim())throw Error("Completá el nombre o el título.");
-   if("color" in patch&&item.color===doc().colors[type])delete item.color;
+   if("color" in patch&&item.color===defaultTone(item))delete item.color;
    if(structured&&item.certainty==="Documentada"&&!item.source&&!item.reference&&!item.file&&!item.url&&!JSON.parse(item.attachments||"[]").length)throw Error("Indicá una fuente o referencia, o dejá la ficha por revisar.");
    const newItems=items().map(x=>x.id===item.id?item:x);
    const changed=commit({...doc(),items:newItems},"Editar · "+item.title,item.id,{live:true,group:field});
@@ -1019,7 +1034,7 @@ function edit(r,focus=false,advanced=false,created=false){
    {const a=make("a","Abrir enlace");a.href=r.url||"#";a.target="_blank";a.rel="noopener noreferrer";a.dataset.liveReference="url";a.hidden=!r.url;f.append(a)}
    f.append(input(r,"notes","Notas de investigación locales","textarea"));
  }
- const colorField=input({...r,color:tone(r)},"color","Color","color");
+ const colorField=input({...r,color:tone(r)},"color",r.type==="fuente"&&items().some(i=>isSourceEvent(i)&&i.source===r.id)?"Color de la fuente y su eje":"Color","color");
  colorField.dataset.imageField="";
  const scaleField=input({...r,scale:r.scale??100},"scale","Escala del objeto (%)","number",[],{min:L.minScale,max:L.maxScale,step:"any"});
  const styleFields=[colorField,scaleField,
