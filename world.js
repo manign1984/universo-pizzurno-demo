@@ -9,11 +9,11 @@ class TimelineWorld {
     this.minYear=minYear;this.maxYear=maxYear;
     this.types=["persona","institución"];
     this.middle=270;
-    this.records=records.filter(r=>this.types.includes(r.type)&&
+    this.records=records.filter(r=>(this.types.includes(r.type)||r.type==="correspondencia")&&
       Number.isFinite(r.a?.x??r.b?.x));
     this.byId=new Map();
     this.registry=Object.create(null);
-    const all=[...this.records].sort((a,b)=>String(a.id).localeCompare(String(b.id),"en",{numeric:true}));
+    const all=this.records.filter(r=>r.type!=="correspondencia").sort((a,b)=>String(a.id).localeCompare(String(b.id),"en",{numeric:true}));
     const occupancy=[];
     const interval=r=>({left:this.start(r)-1.8,right:Math.max(this.end(r),this.start(r)+1.8)});
     const reserve=(r,row)=>{
@@ -44,6 +44,11 @@ class TimelineWorld {
       overview:this.makeGroups(individual,10),compact:this.makeGroups(individual,20),
       exploration:this.makeGroups(individual,3),detail:Object.freeze(individual)
     });
+    // La correspondencia tiene una sola fila. No ocupa los carriles de las fichas.
+    this.letterY=this.middle+110;
+    for(const r of this.records)if(r.type==="correspondencia"){
+      this.byId.set(r.id,{x:this.start(r),y:this.letterY,record:r,records:[r]});
+    }
     this.show(this.records);
   }
   start(r){return r.a?.x??r.b?.x??this.minYear}
@@ -83,6 +88,7 @@ class TimelineWorld {
     // are shared with, and never recomputed from, the complete world.
     this.visibleIds=new Set(records.map(r=>r.id));
     this.visibleRecords=this.records.filter(r=>this.visibleIds.has(r.id));
+    this.letters=this.visibleRecords.filter(r=>r.type==="correspondencia");
     const filter=nodes=>Object.freeze(nodes.flatMap(n=>{
       if(!n.cluster)return this.visibleIds.has(n.record.id)?[n]:[];
       const members=n.records.filter(r=>this.visibleIds.has(r.id));

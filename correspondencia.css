@@ -1,0 +1,66 @@
+/* Documentary reading is a stable, temporary overlay beside the world anchor. */
+body .letter-reader{position:absolute;z-index:7;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:white;border:1px solid #9b8faf;border-radius:8px;box-shadow:0 6px 24px #30284324;cursor:default;user-select:text;touch-action:pan-y;color:#24323a}
+body .reader-head{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#544367;color:white;padding:7px 11px;min-height:39px;flex:0 0 auto}
+body .reader-head h2{font-size:14px;font-weight:650;line-height:1.28;min-width:0}
+body .reader-actions{display:flex;gap:5px;align-items:center;flex:none}
+body #readerClose{color:#fff;background:transparent;border-color:#ffffff5c;min-height:25px;font-size:20px;padding:1px 8px;line-height:1}
+body #readerClose:hover{background:#ffffff23}
+body .reader-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0;flex:1}
+body .reader-source,body .reader-text{display:flex;flex-direction:column;min-height:0;min-width:0}
+body .reader-source{background:#f5f2ee;border-right:1px solid #ded9e2}
+body .reader-subhead{display:flex;align-items:center;gap:5px;justify-content:space-between;padding:7px 9px;background:#fff;border-bottom:1px solid #e2dfe5;min-height:37px;flex:0 0 auto}
+body .reader-subhead h3{font-size:12px;margin:0;line-height:1.3;overflow-wrap:anywhere}
+body .reader-subhead a{color:#5c4481;font-size:11px;font-weight:650;white-space:nowrap}
+body .reader-original{display:flex;flex-direction:column;justify-content:center;align-items:center;flex:1;overflow:auto;min-height:0;min-width:0;padding:5px;overscroll-behavior:contain;gap:8px}
+body .reader-original iframe{border:0;display:block;width:100%;height:100%;flex:1;min-height:0}
+body .reader-original.reader-expanded{display:block}
+body .reader-original .reader-image-button{display:flex;align-items:center;justify-content:center;min-height:0;width:100%;height:100%;background:transparent!important;box-shadow:none;border:0;padding:0;cursor:zoom-in}
+body .reader-original img{width:100%;height:100%;object-fit:contain;display:block;min-height:0;min-width:0}
+body .reader-expanded .reader-image-button{display:block;width:max-content;height:max-content;cursor:zoom-out}
+body .reader-expanded img.reader-full{width:auto;height:auto;max-width:none;max-height:none}
+body .reader-pagination{display:flex;align-items:center;justify-content:center;gap:10px;min-height:33px;background:#fff;border-top:1px solid #e2dfe5;padding:3px 6px;flex:0 0 auto;color:#62536f;font-size:11px}
+body .reader-pagination button{min-height:25px;padding:1px 10px;font-size:18px;line-height:1}
+body #readerTranscript{font:15px/1.55 Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;overscroll-behavior:contain;flex:1;min-height:0;padding:12px 14px;background:#fff}
+body .reader-empty{font-size:12px;text-align:center;padding:8px;line-height:1.4}
+@media(max-width:620px){body .reader-head h2{font-size:12px}body .reader-subhead{padding:5px;flex-wrap:wrap}body #readerTranscript{font-size:13px;padding:8px}}
+
+#letterReader[hidden],dialog#letterReader:not([open]),#letterReader [hidden]{display:none!important}
+dialog#letterReader{width:min(1020px,95vw);height:min(84dvh,820px);padding:0;margin:auto;position:fixed}
+dialog#letterReader::backdrop{background:#14233269}
+#letterReader .reader-head h2{margin:0}
+#letterReader .reader-actions a{color:white;text-decoration:none;padding:5px 8px;font-size:12px;white-space:nowrap;border:1px solid #ffffff5c;border-radius:5px}
+#letterReader .reader-actions a:hover{background:#ffffff23}
+#letterReader button{cursor:pointer;border-radius:5px}
+#letterReader button:disabled{opacity:.45;cursor:default}
+#letterReader .reader-pagination button{border:1px solid #d8e2e5;background:white;color:#544367}
+#letterReader #readerClose{border:1px solid #ffffff5c}
+#work #letterReader .reader-image-button{padding:0;min-height:0}
+#work #letterReader .reader-pagination button{font-size:18px;min-height:25px;padding:1px 10px}
+#work #letterReader #readerClose{min-height:25px;font-size:20px;padding:1px 8px;background:transparent;color:white}
+@media(max-width:620px){
+  #letterReader .reader-columns{grid-template-columns:minmax(0,1fr);grid-template-rows:55% 45%}
+  #letterReader .reader-source{border-bottom:1px solid #ded9e2;border-right:none}
+  #letterReader .reader-head{padding:5px 7px}
+  #letterReader .reader-subhead{min-height:27px}
+  #letterReader .reader-pagination{min-height:28px}
+  #letterReader .reader-actions a{font-size:11px}
+  dialog#letterReader{height:95dvh}
+}
+
+/* El mismo violeta distingue la colección en filtros, tabla y lienzo. */
+#typeButtons [data-type=correspondencia] .dot,.histogram .hist-col .c,
+.time-grid .marker.cdh-marker,.time-grid .node-icon.correspondencia,.legend .lg-letter{background:#7754a5}
+#typeButtons [data-type=correspondencia].active{color:#5b3b85;background:#f2edf8}
+.legend .lg-letter{width:12px;height:8px;border-radius:1px}
+.cdh-band{position:absolute;box-sizing:border-box;height:104px;border:2px solid #7754a5;background:#7754a50c;border-radius:5px;pointer-events:none}
+.cdh-title{position:absolute;pointer-events:auto;top:4px;left:7px;max-width:calc(100% - 14px);height:21px;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 5px;font-weight:700;font-size:12px;color:#66448f;background:white;border:0;border-radius:3px;cursor:pointer}
+.cdh-title:hover{text-decoration:underline}
+.cdh-envelope{display:block;position:absolute;pointer-events:auto;width:34px;height:23px;min-height:0;min-width:0;transform:translate(-50%,-50%);margin:0;padding:0;border:0;border-radius:2px;background:transparent;cursor:pointer;overflow:visible;color:#684690}
+.cdh-envelope svg{display:block}
+.cdh-envelope:hover svg{filter:brightness(1.12)}
+.cdh-envelope:focus-visible,.cdh-title:focus-visible{outline:2px solid #08777a;outline-offset:3px}
+.cdh-number{position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;line-height:1.25}
+#drawerBody .cdh-entry{width:100%;margin-bottom:6px;text-align:left}
+#drawerBody .cdh-entry strong{color:#5e4083}
+#drawerBody .cdh-entry small{overflow-wrap:anywhere}
+#work .archive-marker svg{display:block}

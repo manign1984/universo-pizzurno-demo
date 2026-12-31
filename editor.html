@@ -6,12 +6,12 @@
 <meta name="referrer" content="no-referrer">
 <title>Editor local · Universo Pizzurno</title>
 <link rel="stylesheet" href="styles.css?v=0.5.6">
-<link rel="stylesheet" href="editor.css?v=0.5.41">
+<link rel="stylesheet" href="editor.css?v=0.5.45">
+<link rel="stylesheet" href="reader-window.css?v=0.5.49">
 </head>
 <body id="work">
 <header class="ed-head">
-<a class="home" href="./" title="Volver a la cronología pública">‹ Universo Pizzurno</a>
-<strong>Editor local</strong>
+<a class="home" href="./" title="Volver a la cronología">‹ Universo Pizzurno</a>
 <button id="undo" title="Deshacer (Ctrl + Z)" aria-label="Deshacer" disabled>↶</button>
 <button id="redo" title="Rehacer (Ctrl + Mayús + Z)" aria-label="Rehacer" disabled>↷</button>
 <span id="saving" role="status">Abriendo…</span>
@@ -29,14 +29,13 @@
 <section class="desk">
 <nav id="inserts" aria-label="Insertar en el borrador">
 <button id="toggleLib" aria-label="Mostrar u ocultar biblioteca" title="Biblioteca">☰</button>
-<button id="newRecord" aria-expanded="false" aria-controls="kinds" aria-pressed="false">＋ Ficha ▾</button>
-<button data-kind="fuente">Fuente</button><button data-kind="vinculo">Vínculo</button>
+<button data-kind="persona">Persona</button><button data-kind="institucion">Institución</button><button data-kind="suceso">Acontecimiento</button>
+<button data-kind="fuente">Fuente</button>
 <button data-kind="texto">Texto</button><button data-kind="forma" aria-expanded="false" aria-controls="shapeCatalog">Forma</button><div id="shapeCatalog" hidden aria-label="Catálogo de formas"></div>
-<button data-kind="correspondencia">Correspondencia</button><button data-kind="marco">Marco</button><button data-kind="medio">Medios</button>
-<div id="kinds" hidden><button data-kind="persona">Persona</button><button data-kind="institucion">Institución</button><button data-kind="suceso">Acontecimiento</button></div>
+<button data-kind="correspondencia">Correspondencia</button>
 <button id="guideYears" class="guide-toggle" aria-pressed="false" title="Mostrar u ocultar líneas verticales de años">Guías años</button><button id="guideMonths" class="guide-toggle" aria-pressed="false" title="Mostrar u ocultar líneas verticales de meses">Guías meses</button><button id="guideMinisters" class="guide-toggle" aria-pressed="false" title="Mostrar u ocultar gestiones ministeriales">Ministros</button>
 <div class="editor-zoom" role="group" aria-label="Controles de zoom">
-<button id="less" aria-label="Alejar">−</button><label class="zoom-percentage" title="Escribí un porcentaje y presioná Enter"><input id="zoomValue" type="number" min="0.01" max="409600" step="any" value="100" aria-label="Nivel de zoom (%)"> %</label><button id="more" aria-label="Acercar">+</button><button id="workZoom" title="Escala de trabajo: un año = ancho A4">100 % A4</button><button id="general">Vista general</button>
+<button id="less" aria-label="Alejar">−</button><label class="zoom-percentage" title="Escribí un porcentaje y presioná Enter"><input id="zoomValue" type="number" min="0.01" max="409600" step="any" value="100" aria-label="Nivel de zoom (%)"> %</label><button id="more" aria-label="Acercar">+</button><button id="general">Vista general</button>
 </div>
 <span id="sceneZone" hidden></span><span id="sceneLevel" hidden></span><span id="sceneInstructions" hidden></span>
 </nav>
@@ -59,17 +58,6 @@
   <div class="scene-background" aria-hidden="true"></div><div class="scene-content"></div>
   <div class="scene-empty" hidden></div>
   <div id="objects"></div>
-  <section id="letterReader" class="letter-reader" aria-label="Lectura de correspondencia" hidden>
-    <header class="reader-head"><h2 id="readerTitle"></h2><div class="reader-actions"><button type="button" id="readerInfo" hidden>Ficha</button><button type="button" id="readerClose" title="Cerrar y volver a la vista anterior" aria-label="Cerrar lectura y volver">×</button></div></header>
-    <div class="reader-columns">
-      <section class="reader-source" aria-label="Documento original">
-        <div class="reader-subhead"><h3 id="readerOriginalLabel">Documento original</h3><a id="readerDrive" target="_blank" rel="noopener noreferrer" hidden>Abrir PDF</a></div>
-        <div id="readerOriginal" class="reader-original" tabindex="0"></div>
-        <footer class="reader-pagination"><button type="button" id="readerPrev" aria-label="Página anterior">‹</button><span id="readerPage" aria-live="polite"></span><button type="button" id="readerNext" aria-label="Página siguiente">›</button></footer>
-      </section>
-      <section class="reader-text" aria-label="Transcripción"><div class="reader-subhead"><h3>Transcripción</h3></div><div id="readerTranscript" tabindex="0"></div></section>
-    </div>
-  </section>
   <div id="inlineTextBox" class="inline-text-box" hidden>
     <div class="text-layout"><textarea id="inlineText" rows="1" aria-label="Editar texto en el lienzo" placeholder="Escribí aquí…" spellcheck="true"></textarea></div>
   </div>
@@ -89,11 +77,24 @@
 <div id="inspector"></div>
 </aside>
 </main>
+  <section id="letterReader" class="letter-reader" aria-label="Lectura de correspondencia" hidden>
+    <header class="reader-head"><h2 id="readerTitle"></h2><div class="reader-actions"><button type="button" id="readerInfo" hidden>Ficha</button><button type="button" id="readerClose" title="Cerrar y volver a la vista anterior" aria-label="Cerrar lectura y volver">×</button></div></header>
+    <div class="reader-columns">
+      <section class="reader-source" aria-label="Documento original">
+        <div class="reader-subhead"><h3 id="readerOriginalLabel">Documento original</h3><a id="readerDrive" target="_blank" rel="noopener noreferrer" hidden>Abrir PDF</a></div>
+        <div id="readerOriginal" class="reader-original" tabindex="0"></div>
+        <footer class="reader-pagination"><button type="button" id="readerPrev" aria-label="Página anterior">‹</button><span id="readerPage" aria-live="polite"></span><button type="button" id="readerNext" aria-label="Página siguiente">›</button></footer>
+      </section>
+      <section class="reader-text" aria-label="Transcripción"><div class="reader-subhead"><h3>Transcripción</h3></div><div id="readerTranscript" tabindex="0"></div></section>
+    </div>
+  </section>
 <dialog id="viewer"><div class="panelhead"><h2 id="viewerTitle"></h2><button id="dismiss" aria-label="Cerrar visor">×</button></div><div id="viewContent"></div></dialog>
 <dialog id="historicalDetail" aria-labelledby="historicalTitle"><form method="dialog"><h2 id="historicalTitle"></h2><p class="historical-detail-body"></p><button>Cerrar</button></form></dialog><dialog id="deleteDialog" aria-labelledby="deleteTitle" aria-describedby="deleteKind"><form method="dialog"><h2 id="deleteTitle">Eliminar elemento</h2><p id="deleteKind"></p><p id="deletePreview"></p><p>Los elementos guardados se pueden recuperar con Deshacer (Ctrl + Z).</p><div class="delete-actions"><button id="deleteCancel" value="cancel" autofocus>Cancelar</button><button class="delete-confirm" value="delete">Eliminar</button></div></form></dialog>
 <div id="alert" role="alert" hidden></div>
-<script src="world.js?v=0.4.4"></script><script src="camera.js?v=0.5.8"></script>
-<script src="biography.js?v=0.4.4"></script><script src="canvas.js?v=0.5.22"></script>
-<script src="draft.js?v=0.5.42"></script><script src="editor.js?v=0.5.43"></script>
+<script src="correspondencia.js?v=0.5.49"></script>
+<script src="reader-window.js?v=0.5.49"></script>
+<script src="world.js?v=0.5.49"></script><script src="camera.js?v=0.5.8"></script>
+<script src="biography.js?v=0.4.4"></script><script src="canvas.js?v=0.5.49"></script>
+<script src="draft.js?v=0.5.42"></script><script src="editor.js?v=0.5.49"></script>
 </body></html>
 

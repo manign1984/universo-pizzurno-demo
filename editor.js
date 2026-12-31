@@ -40,11 +40,8 @@ function leave(){
  return true;
 }
 function syncTool(){
- const groupOpen=!$("kinds").hidden;
- const groupSelected=groupOpen||["persona","institucion","suceso"].includes(activeKind);
  const mark=(b,on)=>{b.classList.toggle("primary",on);b.setAttribute("aria-pressed",String(on))};
- mark($("newRecord"),groupSelected);
- for(const b of document.querySelectorAll("#inserts > button[data-kind]"))mark(b,!groupOpen&&b.dataset.kind===activeKind);
+ for(const b of document.querySelectorAll("#inserts > button[data-kind]"))mark(b,b.dataset.kind===activeKind);
 }
 function clearPanel(){discardReading();hideTextEditor();panel.hidden=true;selected="";activeKind="";liveGroup=null;currentForm=null;inspector.replaceChildren();syncTool()}
 function close(){if(reading){endReading(true);return}if(leave()){clearPanel();refresh()}}
@@ -66,7 +63,7 @@ async function persist(){
  if(saving){saveQueued=true;return}
  const keep={};for(const h of history)for(const r of h.doc.items){if(r.file)keep[r.file]=files[r.file];for(const a of JSON.parse(r.attachments||"[]"))keep[a.id]=files[a.id];}files=keep;
  saving=true;status("Guardando…");
- const version=++rev,snapshot={rev:version,history:history.slice(),cursor,files:{...files}};
+ const version=++rev,snapshot={...(doc().cdhEdition ? {cdhEdition:doc().cdhEdition} : {}),rev:version,history:history.slice(),cursor,files:{...files}};
  try{
    await new Promise((resolve,reject)=>{
      const tx=db.transaction("state","readwrite"),store=tx.objectStore("state"),read=store.get("draft");
@@ -108,9 +105,9 @@ function anchor(r){
 }
 function period(r){return r.start&&r.end&&r.start!==r.end?r.start+" – "+r.end:r.start||r.end||"Sin fecha"}
 function library(){
- const q=$("find").value.trim().toLocaleLowerCase(),scope=$("scope").value;
+ const q=$("find").value.trim().toLocaleLowerCase(),scope=$("scope").value,matches=CDH.searchTest(q);
  const list=items().filter(r=>(!scope||r.type===scope||scope==="undated"&&D.kind(r)&&!D.at(r))&&
- [r.title,r.body,r.reference,r.relation,r.start,r.end,r.notes,r.sender,r.recipient,r.people,r.topics,r.institutions].join(" ").toLocaleLowerCase().includes(q));
+ (!q||matches(r,[r.title,r.recordNumber,r.body,r.reference,r.relation,r.start,r.end,r.notes,r.sender,r.recipient,r.people,r.topics,r.institutions].join(" ").toLocaleLowerCase())));
  const scroll=$("entries").scrollTop;$("count").textContent=items().length;$("entries").replaceChildren();
  if(!list.length)$("entries").append(make("p",items().length?"Sin coincidencias.":"Agregá tu primera ficha o fuente desde la barra del lienzo.","muted"));
  for(const r of list.slice().reverse()){
@@ -126,7 +123,17 @@ const canvas=new TimelineCanvas(stage,{records:[],maxZoom:L.maxZoom,reference:{s
  paint();
 }});
 for(const [id,key] of [["guideYears","years"],["guideMonths","calendarMonths"],["guideMinisters","ministers"]]){const b=$(id);b.onclick=()=>{const on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",String(on));canvas.setGrid({[key]:on})};}
-const point=r=>{const a=anchor(r);return a?canvas.project(a.x,a.y):null};
+const point=r=>{
+ const a=anchor(r);if(!a)return null;
+ const p=canvas.project(a.x,a.y);
+ // El contorno y el eje biográfico conservan espacio legible al alejarse.
+ // El desplazamiento en pantalla es común a la fila, nunca altera la fecha.
+ if(CDH.own(r)){
+   const d=canvas.dimensions();
+   p.y+=Math.max(0,Math.min(90,d.h*.29)-(CDH.frame.y-270)*d.sy);
+ }
+ return p;
+};
 const place=(el,x,y)=>Object.assign(el.style,{left:x+"px",top:y+"px"});
 const itemScale=r=>D.scaleOf(r,canvas.camera.z);
 // Decoded dimensions are a local rendering cache, not a modification of the file.
@@ -278,22 +285,12 @@ function placeNew(r){
  }
  const best=choices.sort((a,b)=>a.d-b.d)[0];return best?{...r,x:best.x,y:best.y}:r;
 }
-function envelopeGraphic(r){
- const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 100 68");svg.style.cssText="width:100%;height:100%;overflow:visible;pointer-events:none";
- for(const [d,fill] of [["M2 2H98V66H2Z",tone(r)],["M2 66L50 28L98 66Z","#ffffff55"],["M2 2L45 37Q50 42 55 37L98 2Z","#ffffff88"]]){const p=document.createElementNS(svg.namespaceURI,"path");p.setAttribute("d",d);p.setAttribute("fill",fill);p.setAttribute("stroke","#493b29");p.setAttribute("stroke-width","2");svg.append(p)}return svg;
-}
+const envelopeGraphic=r=>CDH.envelope(tone(r));
 const archiveFrame=r=>r.type==="marco"&&!!r.archiveCollection;
 const archiveLetter=r=>["fuente","correspondencia"].includes(r.type)&&!!r.archiveCollection;
 // Keep all source anchors on their date. At small scales, only the visual
 // markers are grouped; the underlying source records remain independent.
-function archiveGroups(points,gap=40){
- const groups=[];
- for(const p of points.slice().sort((a,b)=>a.p.x-b.p.x||a.r.id.localeCompare(b.r.id))){
-   const last=groups.at(-1);
-   if(last&&p.p.x-last[0].p.x<gap)last.push(p);else groups.push([p]);
- }
- return groups;
-}
+const archiveGroups=CDH.archiveGroups;
 function showArchiveCluster(records){
  if(!leave())return;
  clearPanel();mount("Correspondencia del fondo documental");
@@ -321,7 +318,7 @@ function paintArchives(root,mapped,dims){
  for(const {r,p,w,h} of all.filter(n=>archiveFrame(n.r)&&n.p)){
    const members=all.filter(n=>archiveLetter(n.r)&&n.r.archiveCollection===r.archiveCollection&&n.p);
    const minX=Math.min(p.x-w/2,...members.map(n=>n.p.x-22)),maxX=Math.max(p.x+w/2,...members.map(n=>n.p.x+22));
-   const left=Math.max(0,minX),right=Math.min(dims.w,maxX),height=clamp(h,76,110);
+   const left=Math.max(0,minX),right=Math.min(dims.w,maxX),height=reading?122:clamp(h,92,142);
    if(right<=left||p.y+height/2<0||p.y-height/2>dims.h)continue;
    const band=make("div",null,"archive-band");place(band,left,p.y-height/2);
    Object.assign(band.style,{width:(right-left)+"px",height:height+"px",opacity:r.opacity/100,borderLeftWidth:minX<0?"0":"2px",borderRightWidth:maxX>dims.w?"0":"2px"});
@@ -734,13 +731,14 @@ function fileFields(form,r){
 // Only archive links are persisted with the draft; optional page images are
 // cached separately in IndexedDB so regular edits don't copy 538 images.
 const reader=$("letterReader");
+const readerWindow=ReaderWindow.attach(reader,initialReaderRect,fitArchiveLabels);
 const isLetter=r=>r&&(r.type==="correspondencia"||archiveLetter(r));
 const validDriveId=value=>typeof value==="string"&&/^[A-Za-z0-9_-]{15,150}$/.test(value);
-const originalLink=id=>"https://drive.google.com/file/d/"+id+"/view";
+const originalLink=CDH.originalLink;
 function discardReading(){
  if(!reading)return;
  if(reading.blob)URL.revokeObjectURL(reading.blob);
- reading=null;reader.hidden=true;$("readerOriginal").replaceChildren();
+ reading=null;reader.hidden=true;readerWindow.close();$("readerOriginal").replaceChildren();
  $("readerTitle").textContent="";$("readerTranscript").textContent="";
 }
 function endReading(restore){
@@ -770,6 +768,7 @@ function openReading(r){
  edit(r);
  if(selected!==r.id)return;
  reading={id:r.id,...previous,page:0,sourceKey:"",blob:null};
+ $("readerTranscript").scrollTop=0;
  revealLibrary(r.id);
  // On narrow viewports the inspector overlays the canvas. The reader's
  // Ficha control opens it on demand; desktop keeps both sidebars visible.
@@ -780,66 +779,47 @@ function openReading(r){
  if(a)canvas.moveTo(canvas.engine.anchoredPose(a,z,{x:d.w*(d.w>=620?.17:.5),y:d.h*(d.w>=620?.44:.13)}),true,r.title);
  canvas.schedule();
 }
-function transcriptText(r){
- const text=r.body||"";
- const match=/^\s*Transcripción de trabajo\s*$/im.exec(text);
- return (match?text.slice(match.index+match[0].length):text).trim()||"No hay una transcripción incorporada.";
-}
+const transcriptText=CDH.transcriptText;
 function sourceFor(r){
  const id=validDriveId(r.pdfDriveId)?r.pdfDriveId:"";
  const cached=id&&previewCache[id];
  if(cached?.length)return {key:"cache:"+id,pages:cached,id,facsimile:r.pdfFacsimile!==false};
  const local=[...JSON.parse(r.attachments||"[]").map(a=>({data:files[a.id],key:a.id})),...(r.file?[{data:files[r.file],key:r.file}]:[])].filter(a=>a.data?.startsWith("data:image/")||a.data?.startsWith("data:application/pdf;"));
  if(local.length)return {key:"local:"+local.map(a=>a.key).join(","),pages:local.map(a=>a.data),id,facsimile:r.pdfFacsimile!==false};
+ const bundled=CDH.source(r);if(bundled)return bundled;
  if(id)return {key:"drive:"+id,id,count:r.pdfPageCount||1,facsimile:r.pdfFacsimile!==false};
  return {key:"missing",id:"",facsimile:true};
 }
 function renderReaderPage(){
  if(!reading)return;
- const r=find(reading.id);if(!r)return;
- const src=sourceFor(r),root=$("readerOriginal");
- if(reading.blob){URL.revokeObjectURL(reading.blob);reading.blob=null}
- root.replaceChildren();
- const link=$("readerDrive");link.hidden=!src.id;if(src.id)link.href=originalLink(src.id);
- $("readerOriginalLabel").textContent=src.facsimile?"Documento original":"Transcripción del CDH · sin facsímil";
- const prev=$("readerPrev"),next=$("readerNext"),status=$("readerPage");
- if(src.pages){
-   reading.page=clamp(reading.page,0,src.pages.length-1);
-   const data=src.pages[reading.page],pdf=data.startsWith("data:application/pdf;");
-   if(pdf){
-     const binary=atob(data.split(",")[1]);reading.blob=URL.createObjectURL(new Blob([Uint8Array.from(binary,c=>c.charCodeAt(0))],{type:"application/pdf"}));
-     const frame=make("iframe");frame.title="PDF del documento";frame.src=reading.blob+"#page=1&view=Fit";root.append(frame);
-   }else{
-     const img=make("img");img.alt=r.title+" · página "+(reading.page+1);img.src=data;img.draggable=false;
-     const b=button("",()=>{img.classList.toggle("reader-full");root.classList.toggle("reader-expanded",img.classList.contains("reader-full"));b.setAttribute("aria-label",img.classList.contains("reader-full")?"Ajustar imagen":"Ampliar imagen")}, "reader-image-button");
-     b.setAttribute("aria-label","Ampliar imagen");b.title="Clic para ampliar o ajustar";b.append(img);root.append(b);
-   }
-   prev.hidden=next.hidden=src.pages.length<2;prev.disabled=reading.page===0;next.disabled=reading.page>=src.pages.length-1;
-   status.textContent=(pdf?"Archivo ":"Página ")+(reading.page+1)+" de "+src.pages.length;
- }else if(src.id){
-   const frame=make("iframe");frame.title="PDF de Drive · "+r.title;frame.referrerPolicy="no-referrer";frame.src="https://drive.google.com/file/d/"+src.id+"/preview";root.append(frame);
-   prev.hidden=next.hidden=true;status.textContent=src.count+" "+(src.count===1?"página":"páginas")+" · visor PDF";
- }else{
-   prev.hidden=next.hidden=true;status.textContent="";
-   root.append(make("p","Todavía no hay un facsímil individual vinculado.","reader-empty"));
-   const b=button("Vincular índice documental",()=>{$("jsonFile").click()});root.append(b);
-   if(r.url&&/^https?:\/\//i.test(r.url)){const a=make("a","Abrir fuente de referencia");a.href=r.url;a.target="_blank";a.rel="noopener noreferrer";root.append(a)}
- }
- root.classList.remove("reader-expanded");root.scrollTop=0;root.scrollLeft=0;
- reading.sourceKey=src.key;
+ const r=find(reading.id);
+ if(r)CDH.renderPage(r,reading,sourceFor(r));
 }
-function positionReader(){
- if(!reading)return;
- const r=find(reading.id);if(!r||selected!==r.id){discardReading();return}
- if(canvas.isMoving()){reader.hidden=true;return}
- const d=canvas.dimensions(),a=anchor(r),p=a?canvas.project(a.x,a.y):{x:d.w*.16,y:d.h*.44};
+function initialReaderRect(){
+ const rect=stage.getBoundingClientRect(),d=canvas.dimensions();
+ const a=anchor(find(reading.id)),p=a?canvas.project(a.x,a.y):{x:d.w*.16,y:d.h*.44};
  const wide=d.w>=620;
  const w=wide?Math.min(880,d.w*.66):d.w-22;
  const h=Math.max(140,Math.min(690,d.h*(wide?.76:.73),d.h-18));
  const left=wide?clamp(p.x+66,11,Math.max(11,d.w-w-11)):11;
  const top=wide?clamp(p.y-h*.43,9,Math.max(9,d.h-h-9)):Math.min(Math.max(9,d.h-h-9),d.h*.24);
- Object.assign(reader.style,{left:left+"px",top:top+"px",width:w+"px",height:h+"px"});
+ return {x:rect.left+left,y:rect.top+top,w,h};
+}
+function fitArchiveLabels(box){
+ const rect=stage.getBoundingClientRect();
+ const left=box.x-rect.left,top=box.y-rect.top;
+ for(const title of $("objects").querySelectorAll(".archive-band-title")){
+   const band=title.parentElement.style;
+   const y=parseFloat(band.top),room=left-parseFloat(band.left)-16;
+   title.style.maxWidth=y+26>top&&y<top+box.h&&room>0?"min(calc(100% - 14px), "+room+"px)":"";
+ }
+}
+function positionReader(){
+ if(!reading)return;
+ const r=find(reading.id);if(!r||selected!==r.id){discardReading();return}
+ if(canvas.isMoving()){reader.hidden=true;return}
  reader.hidden=false;$("readerInfo").hidden=!small();
+ readerWindow.layout();
  if($("readerTitle").textContent!==r.title)$("readerTitle").textContent=r.title;
  const transcription=transcriptText(r);if($("readerTranscript").textContent!==transcription)$("readerTranscript").textContent=transcription;
  const key=sourceFor(r).key;
@@ -1055,9 +1035,15 @@ function addArchive(data){
      const original=r.file;if(!fileMap.has(original))fileMap.set(original,D.uid());
      r.file=fileMap.get(original);nextFiles[r.file]=data.files[original];
    }
+   if(r.attachments)r.attachments=JSON.stringify(JSON.parse(r.attachments).map(a=>{
+     if(!fileMap.has(a.id))fileMap.set(a.id,D.uid());
+     const id=fileMap.get(a.id);nextFiles[id]=data.files[a.id];return {...a,id};
+   }));
    return r;
  });
- const next={...doc(),items:[...items(),...added]};
+ // El borrador abierto puede tener fuentes antiguas o correcciones locales.
+ // Solo se completan los datos de las piezas que se incorporan ahora.
+ const next={...doc(),items:[...items(),...CDH.prepareItems(added)]};
  D.validate(next,nextFiles);files=nextFiles;
  const frame=added.find(archiveFrame)||items().find(r=>r.archiveCollection===added[0].archiveCollection&&archiveFrame(r));
  commit(next,"Incorporar fondo documental · "+added.filter(archiveLetter).length+" piezas",frame?.id||"");
@@ -1091,10 +1077,7 @@ for(const [type,label] of Object.entries(K))$("scope").add(new Option(label,type
 $("close").onclick=close;
 $("toggleLib").onclick=()=>$("library").hidden=!$("library").hidden;
 $("library").hidden=small();
-function menu(visible){$("kinds").hidden=!visible;$("newRecord").setAttribute("aria-expanded",String(visible));syncTool()}
-$("newRecord").onclick=()=>menu($("kinds").hidden);
 document.addEventListener("pointerdown",e=>{
- if(!e.target.closest("#kinds,#newRecord"))menu(false);
  if(small()&&!e.target.closest("#library,#toggleLib"))$("library").hidden=true;
 });
 const shapeMenu=$("shapeCatalog"),shapeTrigger=document.querySelector('[data-kind="forma"]');
@@ -1102,9 +1085,9 @@ for(const [family,names] of shapeFamilies){shapeMenu.append(make("h3",family));c
 function closeShapes(){shapeMenu.hidden=true;shapeTrigger.setAttribute("aria-expanded","false")}
 document.addEventListener("pointerdown",e=>{if(!e.target.closest('#shapeCatalog,[data-kind="forma"]'))closeShapes()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeShapes()});
-for(const b of document.querySelectorAll("[data-kind]"))b.onclick=()=>{menu(false);if(b===shapeTrigger){shapeMenu.hidden=!shapeMenu.hidden;b.setAttribute("aria-expanded",String(!shapeMenu.hidden))}else{closeShapes();newItem(b.dataset.kind)}};
+for(const b of document.querySelectorAll("[data-kind]"))b.onclick=()=>{if(b===shapeTrigger){shapeMenu.hidden=!shapeMenu.hidden;b.setAttribute("aria-expanded",String(!shapeMenu.hidden))}else{closeShapes();newItem(b.dataset.kind)}};
 syncTool();
-$("less").onclick=()=>{discardReading();canvas.zoomBy(1/1.5)};$("more").onclick=()=>{discardReading();canvas.zoomBy(1.5)};$("general").onclick=()=>{discardReading();canvas.fit()};$("workZoom").onclick=()=>{discardReading();canvas.setZoom(1)};
+$("less").onclick=()=>{discardReading();canvas.zoomBy(1/1.5)};$("more").onclick=()=>{discardReading();canvas.zoomBy(1.5)};$("general").onclick=()=>{discardReading();canvas.fit()};
 stage.addEventListener("wheel",e=>{if(!reader.contains(e.target)&&reading){discardReading();canvas.schedule()}},true);
 stage.addEventListener("pointerdown",e=>{if(reading&&!reader.contains(e.target)&&!e.target.closest("button,.item,#inlineTextBox,#textSelection")){discardReading();canvas.schedule()}},true);
 $("sceneMinimap").addEventListener("pointerdown",()=>{if(reading){discardReading();canvas.schedule()}},true);
@@ -1214,7 +1197,7 @@ document.addEventListener("keydown",e=>{
    if(r&&(!target||target===r.id)){e.preventDefault();remove(r);stage.focus({preventScroll:true})}
    return;
  }
- if(e.key==="Escape"&&!canvas.isMoving()){menu(false);if(!panel.hidden)close();else if(small())$("library").hidden=true;return}
+ if(e.key==="Escape"&&!canvas.isMoving()){if(!panel.hidden)close();else if(small())$("library").hidden=true;return}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();download();return}
  if(typing(e))return;
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();if(textSession)finishText();jump(cursor+(e.shiftKey?1:-1))}
@@ -1252,6 +1235,7 @@ document.addEventListener("paste",e=>{
 window.addEventListener("beforeunload",e=>{if(textPending()||busy||saving||failed){e.preventDefault();e.returnValue=""}});
 async function init(){
  $("work").inert=true;
+ let installed=false;
  try{
   const saved=await openDB();
   try{previewCache=await readPreviewCache()}catch{previewCache={}}
@@ -1259,15 +1243,31 @@ async function init(){
    for(const entry of saved.history)D.validate(entry.doc,saved.files);
    if(!saved.history[saved.cursor])throw Error("Revisión no encontrada");
    history=saved.history;cursor=saved.cursor;rev=saved.rev;files=saved.files;
+   installed=!!saved.cdhEdition;
   }
   status(saved?"Guardado en este navegador":"Sin publicar · guardado local");
  }catch(e){failed=true;status("Sin almacenamiento · descargá una copia",true);notice("No se pudo abrir el almacenamiento del navegador. La sesión solo funcionará en memoria.")}
+ // No se escribe en IndexedDB al visitar el sitio. El primer cambio se
+ // guarda con el catálogo ya integrado y las bajas se respetan en las reaperturas.
+ if(!installed){
+   try{
+     const next=CDH.integrate(doc());
+     D.validate(next,files);
+     history[cursor]={...history[cursor],doc:next};
+   }catch{
+     notice("Se conservó el borrador local sin integrar el fondo. Podés consultarlo en la cronología.");
+   }
+ }
  ready=true;$("work").inert=false;
- // A current draft may contain the correspondence imported before this release.
- // Never remove an existing documentary collection on opening the reader.
-
- refresh();
+ refresh();canvas.syncViewport();
+ // La vista inicial abarca el eje completo, igual que Vista general.
+ canvas.fit(false);
+ const code=new URLSearchParams(location.search).get("carta");
+ if(code){
+   const letter=items().find(r=>isLetter(r)&&(CDH.find(r)?.archiveRecord||r.archiveRecord||r.recordNumber)===code);
+   if(letter)openReading(letter);
+   else notice("Esta carta no está en el borrador actual. Podés consultarla en la cronología.");
+ }
 }
 init();
 })();
-

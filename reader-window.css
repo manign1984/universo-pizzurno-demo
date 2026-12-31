@@ -1,0 +1,135 @@
+/* El lector puede ocupar también la zona de los paneles laterales. */
+body #letterReader.letter-reader {
+  position:fixed;
+  inset:auto;
+  z-index:12;
+  margin:0;
+  padding:0;
+  max-width:none;
+  max-height:none;
+  overflow:visible;
+  touch-action:auto;
+  container:lector / size;
+}
+body #letterReader .reader-head {
+  padding:6px 11px;
+  gap:9px;
+  border-radius:7px 7px 0 0;
+  cursor:grab;
+  touch-action:none;
+  user-select:none;
+}
+body #letterReader .reader-head::before {
+  content:"";
+  flex:0 0 10px;
+  height:15px;
+  background:radial-gradient(circle,#ded5ea 1.25px,transparent 1.45px) 0 0/5px 5px;
+}
+body #letterReader #readerTitle {
+  flex:1;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#letterReader #readerTitle:focus-visible {
+  outline:2px solid #fff;
+  outline-offset:2px;
+}
+#letterReader .reader-actions {cursor:default}
+body #letterReader .reader-actions button {
+  border:1px solid #ffffff5c;
+  background:transparent;
+  color:white;
+  min-height:26px;
+  padding:1px 8px;
+  border-radius:6px;
+  cursor:pointer;
+}
+body #letterReader .reader-actions button:hover {background:#ffffff23}
+body #letterReader .reader-actions button:focus-visible {outline-color:white}
+body #letterReader .reader-actions .reader-max {
+  display:grid;
+  place-items:center;
+  width:31px;
+  padding:0;
+}
+#letterReader .reader-max::before {
+  content:"";
+  width:11px;
+  height:10px;
+  box-sizing:border-box;
+  border:1.5px solid currentColor;
+  border-radius:2px;
+}
+#letterReader.reader-maximized .reader-max::before {
+  width:10px;
+  height:9px;
+  transform:translate(-1px,1px);
+  box-shadow:2px -2px #544367,3px -3px currentColor;
+}
+body #letterReader .reader-columns {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:minmax(0,1fr);
+  overflow:hidden;
+  border-radius:0 0 7px 7px;
+}
+body #letterReader .reader-source {border-right:1px solid #ded9e2;border-bottom:0}
+body #letterReader .reader-subhead {flex-wrap:wrap}
+body #letterReader #readerTranscript {overflow-wrap:anywhere}
+#letterReader .reader-grip {
+  position:absolute;
+  z-index:2;
+  touch-action:none;
+  user-select:none;
+}
+.reader-grip:is([data-edge=n],[data-edge=s]) {left:10px;right:10px;height:8px;cursor:ns-resize}
+.reader-grip:is([data-edge=w],[data-edge=e]) {top:10px;bottom:10px;width:8px;cursor:ew-resize}
+.reader-grip[data-edge=n] {top:-6px}
+.reader-grip[data-edge=s] {bottom:-6px}
+.reader-grip[data-edge=w] {left:-6px}
+.reader-grip[data-edge=e] {right:-6px}
+.reader-grip[data-edge=nw] {left:-10px;top:-10px;cursor:nwse-resize}
+.reader-grip[data-edge=ne] {right:-10px;top:-10px;cursor:nesw-resize}
+.reader-grip[data-edge=sw] {left:-10px;bottom:-10px;cursor:nesw-resize}
+.reader-grip[data-edge=se] {right:-10px;bottom:-10px;cursor:nwse-resize}
+.reader-grip:is([data-edge=nw],[data-edge=ne],[data-edge=sw],[data-edge=se]) {
+  width:22px;
+  height:22px;
+  display:grid;
+  place-items:center;
+}
+.reader-grip:is([data-edge=nw],[data-edge=ne],[data-edge=sw],[data-edge=se])::before {
+  content:"";
+  width:8px;
+  height:8px;
+  border:1.5px solid #70558d;
+  border-radius:50%;
+  background:white;
+  box-shadow:0 1px 3px #32234533;
+}
+.reader-grip:hover::before,.reader-grip:active::before {background:#e6daf4;transform:scale(1.25)}
+#letterReader[data-drag] {user-select:none}
+#letterReader[data-drag] iframe {pointer-events:none}
+body #letterReader[data-drag=move] .reader-head {cursor:grabbing}
+body #letterReader.reader-maximized .reader-grip,
+body #letterReader.reader-maximized .reader-head::before {display:none}
+body #letterReader.reader-maximized .reader-head {cursor:default}
+@media(max-width:1060px){
+  /* En pantallas angostas, Ficha y Biblioteca se abren sobre la lectura. */
+  #work #letterReader.letter-reader {z-index:8}
+}
+@media(pointer:coarse){
+  body #letterReader .reader-actions button {min-height:32px}
+  #letterReader .reader-grip:is([data-edge=nw],[data-edge=ne],[data-edge=sw],[data-edge=se]) {width:28px;height:28px}
+}
+@container lector (max-width:465px) {
+  body #letterReader .reader-head {gap:5px;padding:5px 10px}
+  body #letterReader #readerTitle {font-size:12px}
+  body #letterReader .reader-subhead {padding:5px 7px;min-height:28px;gap:3px}
+  body #letterReader .reader-pagination {min-height:28px;gap:4px;padding:2px}
+  body #letterReader #readerTranscript {padding:8px;font-size:14px}
+}
+@container lector (max-width:465px) and (min-height:350px) {
+  body #letterReader .reader-columns {grid-template-columns:minmax(0,1fr);grid-template-rows:55% 45%}
+  body #letterReader .reader-source {border-right:0;border-bottom:1px solid #ded9e2}
+}

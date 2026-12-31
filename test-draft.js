@@ -43,7 +43,7 @@ for(const scale of [0,-1,.009,201,"50",NaN])
 const styled={...D.create("texto",1900,100),title:"Renglón 1\nRenglón 2",textFont:"Georgia",size:82,lineSpacing:1.5,letterSpacing:.5,underline:true,strike:false,uppercase:true};
 const styledDoc={...D.blank(),items:[styled]};
 assert.deepEqual(D.read(JSON.stringify(D.bundle(styledDoc,{}))).doc,styledDoc);
-for(const change of [{textFont:"invalid"},{lineSpacing:3},{letterSpacing:90},{underline:"sí"},{size:161}])
+for(const change of [{textFont:"invalid"},{lineSpacing:3},{letterSpacing:90},{underline:"sí"},{size:D.limits.maxTextSize+1}])
  assert.throws(()=>D.validate({...styledDoc,items:[{...styled,...change}]},{}));
 const micro={...D.create("texto",1900.057,-2000,D.limits.maxZoom),title:"Detalle",size:1.5};
 assert.ok(Math.abs(D.scaleOf(micro,D.limits.maxZoom)-1)<.00001);
@@ -52,7 +52,7 @@ const microDoc={...D.blank(),items:[micro,{...D.create("medio",1900.057,2800,100
 assert.deepEqual(D.read(JSON.stringify(D.bundle(microDoc,{}))).doc,microDoc);
 assert.throws(()=>D.validate({...microDoc,items:[{...micro,y:D.limits.maxY+1}]},{}));
 assert.throws(()=>D.validate({...microDoc,items:[{...micro,size:.5}]},{}));
-for(const size of [1,1.5,4,8,11,12,13,22,64,82,160]){
+for(const size of [1,1.5,4,8,11,12,13,22,64,82,160,161,200,D.limits.maxTextSize]){
  const m=D.textRenderMetrics({size,letterSpacing:1.5});
  assert.ok(m.reference>=64);
  assert.ok(Math.abs(m.reference*m.factor-size)<1e-10);

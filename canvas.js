@@ -185,6 +185,7 @@ class TimelineCanvas {
     const z=this.engine.clampZoom((this.maxYear-this.minYear)/(span+5)*.87);
     const x=(a+b)/2;
     const matches=this.nodes(z).filter(n=>n.records.some(r=>this.world.start(r)<b&&this.world.end(r)>=a));
+    if(!matches.length && this.world.letters?.length)matches.push({x,y:this.world.letterY});
     const target=matches.sort((p,q)=>Math.abs(p.x-x)-Math.abs(q.x-x))[0];
     this.moveTo({x,y:z===1?this.engine.fitPose().y:this.focusY(target),z},animate,label,contextRecords);
   }
@@ -246,7 +247,7 @@ class TimelineCanvas {
   updateStatus(){
     const level=this.level(),zone=this.levelName();
     if(this.zoneLabel.textContent!==zone)this.zoneLabel.textContent=zone;
-    const fallback=!this.world.records.length?"Sin registros fechados":["Decenios agrupados","Vínculos y fechas","Fichas individuales"][level];
+    const fallback=this.world.letters?.length && this.world.letters.length===this.records.length?"Correspondencia · CDH":!this.world.records.length?"Sin registros fechados":["Decenios agrupados","Vínculos y fechas","Fichas individuales"][level];
     const guidance=this.motion?.label?this.motion.phase+" · "+this.motion.label:fallback;
     if(this.feedback.textContent!==guidance)this.feedback.textContent=guidance;
     const instruction=this.motion?(this.contextRestore?"Vista contextual · Esc para detener":"Esc para detener"):
@@ -269,8 +270,17 @@ class TimelineCanvas {
         {x:from.x+(to.x-from.x)*k,y:from.y+(to.y-from.y)*k});
     },{animate,duration:210,kind:"anchor"});
   }
-  zoomBy(mult){const d=this.dimensions();this.zoomAt(this.camera.z*mult,d.w/2,d.h/2,true)}
-  setZoom(z){const d=this.dimensions();this.zoomAt(+z,d.w/2,d.h/2,false)}
+  zoomFromControl(z,animated){
+    const d=this.dimensions();
+    let y=d.h/2;
+    if(this.world.letters?.length && this.world.letters.length===this.records.length){
+      const row=this.project(this.camera.x,this.world.letterY,d).y;
+      if(row>=0&&row<=d.h)y=row;
+    }
+    this.zoomAt(z,d.w/2,y,animated);
+  }
+  zoomBy(mult){this.zoomFromControl(this.camera.z*mult,true)}
+  setZoom(z){this.zoomFromControl(+z,false)}
   pan(dx,dy){
     this.stopAnimation();this.engine.setPose(this.engine.panPose(dx,dy));this.schedule();
   }
@@ -418,6 +428,7 @@ class TimelineCanvas {
       }
       if(showCard){occupied.push(box);result.append(this.createCard(item,box,level,typeClass,info))}
     }
+    const hasLetters=this.opts.drawLetters?.(this,result,d);
     const focused=this.layers.content.contains(document.activeElement)?document.activeElement.dataset.nodeId:null;
     this.layers.background.replaceChildren(background);
     this.layers.content.replaceChildren(result);
@@ -425,7 +436,7 @@ class TimelineCanvas {
       const replacement=[...result.querySelectorAll("button[data-node-id]")].find(b=>b.dataset.nodeId===focused);
       (replacement??this.stage).focus({preventScroll:true});
     }
-    this.layers.empty.hidden=!this.world.records.length||candidates.length>0;
+    this.layers.empty.hidden=!this.world.records.length||candidates.length>0||!!hasLetters;
     this.layers.empty.textContent=this.records.length?"No hay registros en esta región. Arrastrá el lienzo o restablecé la vista.":"No hay registros con fechas que coincidan con los filtros.";
     this.drawRuler(v,scale,ticks,d);
     this.updateStatus();
@@ -625,6 +636,7 @@ class TimelineCanvas {
     // when records overlap, preserving both colors and the data's precision.
     const counts=new Map();
     for(const r of this.records){
+      if(r.type==="correspondencia")continue;
       const date=r.a??r.b;if(!date)continue;
       const x=this.project(date.x,0,d).x;
       if(x<0||x>d.w)continue;
