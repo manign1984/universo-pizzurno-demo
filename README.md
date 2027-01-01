@@ -89,3 +89,13 @@ La lectura sincronizada solicita metadatos en formato object de GitHub y recuper
 ## 0.5.53 · Identidad visual de los ejes documentales
 
 Cada eje obtiene un acento estable propio de su fuente, una banda de papel con doble regla, una cabecera editorial y marcadores con silueta de libro. Las fichas individuales mantienen sus controles originales y heredan el color de la fuente salvo modificación individual. El color se puede ajustar desde la ficha de la fuente. No se alteran los datos, posiciones, fechas ni las fuentes sin eje.
+
+## 0.5.54 · Lectura de acontecimientos sobre el eje
+
+Una línea fina une los marcadores de cada fuente. Los círculos con número indican cuántas fichas contiene cada grupo. Debajo aparece el año, el intervalo de años o la fecha según el espacio disponible.
+
+Al pulsar un grupo, la cámara encuadra el período y abre la primera ficha en orden cronológico. Las flechas recorren las fichas, incluso si varias comparten una fecha. En pantallas amplias también hay una lista lateral. Un clic en un marcador individual o en una ficha fechada de la biblioteca muestra su detalle, la fuente y la página disponible. **Editar ficha** abre el formulario habitual. La cruz de la tarjeta o **Esc** recuperan el encuadre de partida.
+
+La presentación se calcula en pantalla. Las fechas, las coordenadas guardadas, las referencias y el formato del archivo se conservan. Las fichas sin fecha o fuera de escala siguen disponibles en la biblioteca.
+
+Para probar la distribución, las fechas coincidentes y el encuadre con registros de ejemplo, ejecutar `node test-source-lane.js`.
