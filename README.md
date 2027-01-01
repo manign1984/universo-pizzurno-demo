@@ -99,3 +99,9 @@ Al pulsar un grupo, la cámara encuadra el período y abre la primera ficha en o
 La presentación se calcula en pantalla. Las fechas, las coordenadas guardadas, las referencias y el formato del archivo se conservan. Las fichas sin fecha o fuera de escala siguen disponibles en la biblioteca.
 
 Para probar la distribución, las fechas coincidentes y el encuadre con registros de ejemplo, ejecutar `node test-source-lane.js`.
+
+## 0.5.55 · Acontecimientos en una misma fecha
+
+Al acercar el eje, una ramificación une las fichas al punto temporal que comparten. Cada tarjeta tiene su título y su fecha, y se puede seleccionar directamente. El detalle conserva su cita y el acceso a **Editar ficha**. Al abrir un registro desde la biblioteca se selecciona ese mismo acontecimiento entre sus vecinos de la misma fuente y el mismo renglón.
+
+En la vista general se mantienen los grupos. Cuando las tarjetas no caben juntas en el detalle, se pueden recorrer horizontalmente con los controles laterales. La separación se calcula únicamente en pantalla y conserva la precisión de cada fecha, incluso cuando la fuente solo indica un año de finalización.

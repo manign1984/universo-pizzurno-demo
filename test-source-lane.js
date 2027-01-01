@@ -48,3 +48,43 @@ for(const [width,height] of [[1471,640],[1080,550],[690,425],[360,540],[320,300]
 }
 assert.equal(JSON.stringify(events),original);
 console.log("Ejes documentales OK. Fechas, grupos, acercamiento, retorno y coordenadas.");
+
+// Multiple cards share the true point, including an end-only date. The
+// overview stays compact. A long series scrolls rather than shrinking text.
+const sameYear=[{id:"a",end:"1902"},{id:"b",start:"1902"},{id:"c",start:"1902",end:"1902"}];
+const bin=(x,records)=>({x,members:records.map(r=>({r,p:{x,y:397}}))});
+const bins=[bin(159,[events[0]]),bin(485,sameYear),bin(811,[events.at(-1)])];
+const medium={w:1134,h:533,sx:163};
+assert.equal(Lane.units(bins,1,{...medium,sx:17},397),null);
+const cards=Lane.units(bins,1,medium,397);
+assert.equal(cards.slots,3);
+assert.ok(cards.step>=156&&cards.left>159&&cards.left+cards.width<811);
+assert.equal(Lane.period(sameYear[0]),"Hasta 1902");
+assert.equal(Lane.units(bins,1,medium,510),null);
+const stack=[bin(485,events.slice(1,17))];
+assert.equal(Lane.units(stack,0,medium,397),null);
+for(const [width,height] of [[1471,640],[1134,533],[595,476],[360,425],[320,300]]){
+ const engine=new Camera({left:1865,right:1943,top:0,bottom:540},{
+   width,height,panBounds:{left:1865,right:1943,top:-1e6,bottom:1e6},
+   reference:{sx:1122,sy:1.47},maxZoom:4096
+ });
+ const d=engine.metrics(1),reserved=Lane.unitRoom(height);
+ const poses=events.slice(1,17).map(r=>Lane.destination(engine,[r],Math.min(305,height-reserved-42),engine.pose.z,r.y,true));
+ for(const pose of poses){
+   assert.deepEqual(pose,poses[0]);
+   engine.setPose(pose);
+   const pin=engine.project(1902.5,4600);
+   assert.ok(Math.abs(pin.y+reserved-height)<1e-6);
+   for(const count of [2,3,4,16]){
+     const items=events.slice(1,1+count);
+     const plan=Lane.units([bin(pin.x,items)],0,d,pin.y,true);
+     assert.ok(plan.left>=11.99&&plan.left+plan.width<=width-11.99);
+     assert.ok(plan.step>=132&&plan.slots>=1);
+     assert.ok(Math.abs(plan.slots*plan.step+2*plan.gutter-plan.width)<1e-6);
+     if(width>600&&count===3)assert.equal(plan.slots,3);
+     if(count===16)assert.ok(plan.gutter>0);
+   }
+ }
+}
+assert.equal(JSON.stringify(events),original);
+console.log("Fichas simultáneas OK. Ramas, títulos, márgenes, navegación y fechas intactas.");

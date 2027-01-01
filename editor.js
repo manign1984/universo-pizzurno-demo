@@ -501,12 +501,25 @@ function selectSourceEvent(index,range=false){
  if(active){active.setAttribute("aria-current","true");active.scrollIntoView({block:"nearest",inline:"nearest"})}
  showSourceReader(record);refresh();canvas.syncViewport();
  const points=range?visit.records.map(anchor):[a];
- const target=SourceLane.destination(canvas.engine,points,sourceReader.offsetHeight,canvas.camera.z,sourceBaselines.get(record.source));
+ const frame=more=>SourceLane.destination(canvas.engine,points,sourceReader.offsetHeight,canvas.camera.z,sourceBaselines.get(record.source),more);
+ const d=canvas.dimensions(frame(false).z);
+ const close=items().some(r=>isSourceEvent(r)&&r.id!==record.id&&r.source===record.source&&r.y===record.y&&
+   Math.abs(D.at(r)-a.x)*d.sx<SourceLane.gapFor(d.w));
+ const room=close||range&&new Set(points.map(p=>p.x)).size<points.length;
+ sourceReader.classList.toggle("source-with-units",room);
+ sourceReader.classList.toggle("is-low",d.h<475);
+ sourceReader.style.setProperty("--unit-room",SourceLane.unitRoom(d.h)+"px");
+ const target=frame(room);
  canvas.moveTo(target,true,"Acontecimientos de la fuente");
  visit.focusPending=true;
 }
-function openSourceEvents(records){
+function openSourceEvents(records,chosen){
  if(!records.length||!leave())return;
+ if(records.length===1&&anchor(records[0])){
+   const r=records[0],x=D.at(r);
+   chosen=r.id;
+   records=items().filter(n=>isSourceEvent(n)&&n.source===r.source&&n.y===r.y&&D.at(n)===x);
+ }
  const ordered=orderEvents(records),first=ordered[0];
  if(!anchor(first)){edit(first);return}
  const before=sourceVisit?.before||{...canvas.camera};
@@ -515,7 +528,7 @@ function openSourceEvents(records){
  sourceVisit={records:ordered,index:0,before};
  if(multiple&&!small())sourceList(ordered,ordered.length+" acontecimientos",true);
  if(small())$("library").hidden=true;
- selectSourceEvent(0,multiple);
+ selectSourceEvent(Math.max(0,ordered.findIndex(r=>r.id===chosen)),multiple&&!chosen);
 }
 function positionSourceReader(){
  if(!sourceVisit)return;
@@ -550,6 +563,49 @@ function drawSourceTitle(root,record,source,y,firstX,dims,accent){
  }
  return !sourceVisit&&inline?258:0;
 }
+// The calendar position is the joint above the row. Each button below
+// belongs to a real record, even if its only known date is an end year.
+function drawSourceUnits(root,members,layout,x,y,accent){
+ const records=orderEvents(members.map(n=>n.r));
+ const {left,width,step,slots,gutter,compact}=layout;
+ const row=make("div",null,"source-units"+(compact?" is-short":""));
+ row.setAttribute("role","group");row.setAttribute("aria-label","Acontecimientos · "+SourceLane.span(records));
+ place(row,left,y);row.style.width=width+"px";
+ row.style.setProperty("--tone",accent);
+ row.style.setProperty("--joint",x-left+"px");
+ row.style.setProperty("--step",step+"px");
+ row.style.setProperty("--inset",gutter+step/2+"px");
+ const rail=make("div",null,"source-unit-rail");
+ const active=records.findIndex(r=>r.id===selected);
+ for(const record of records){
+   const b=button("",()=>{
+     const i=sourceVisit?.records.findIndex(r=>r.id===record.id)??-1;
+     if(i>=0)selectSourceEvent(i);else openSourceEvents(records,record.id);
+   },"source-unit");
+   b.dataset.id=record.id;b.style.setProperty("--tone",tone(record));b.style.opacity=record.opacity/100;
+   const label=SourceLane.period(record)+" · "+record.title;
+   b.title=label;b.setAttribute("aria-label","Acontecimiento · "+label);
+   b.setAttribute("aria-pressed",String(record.id===selected));
+   b.append(make("time",SourceLane.period(record,true)),make("strong",record.title));
+   b.oncontextmenu=e=>{e.preventDefault();edit(record,true)};
+   rail.append(b);
+ }
+ row.append(make("span",null,"source-joint"),make("span",null,"source-branch"));
+ if(gutter){
+   row.classList.add("is-scrollable");
+   const prev=sourceStep("Mostrar tarjetas anteriores","‹",()=>rail.scrollBy({left:-step*slots}));
+   const next=sourceStep("Mostrar más tarjetas","›",()=>rail.scrollBy({left:step*slots}));
+   rail.dataset.start=String(clamp(active-Math.floor(slots/2),0,records.length-slots)*step);
+   const update=()=>{prev.disabled=rail.scrollLeft<2;next.disabled=rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-2};
+   rail.onscroll=update;
+   row.append(prev,rail,next);
+ }else row.append(rail);
+ row.onpointerdown=e=>{if(!spacePan)e.stopPropagation()};
+ row.onwheel=e=>{
+   if(gutter&&!e.ctrlKey){e.stopPropagation();e.preventDefault();rail.scrollLeft+=e.deltaX||e.deltaY}
+ };
+ root.append(row);
+}
 function paintSourceLanes(root,mapped,dims){
  const rows=new Map(),marked=new Set();
  for(const n of mapped.values()){
@@ -562,6 +618,7 @@ function paintSourceLanes(root,mapped,dims){
    if(y < -68||y>dims.h+68){for(const n of row)marked.add(n.r.id);continue}
    const accent=sourceTone(r.source);
    const groups=SourceLane.groups(row,dims.w,selected);
+   const focused=sourceVisit&&groups.find(g=>g.members.length>1&&g.members.some(n=>n.r.id===selected));
    const start=sourceBaselines.get(r.source)===r.y?drawSourceTitle(root,r,source,y,groups[0].x,dims,accent):0;
    const line=make("div",null,"source-lane-line");place(line,start,y);
    line.style.setProperty("--tone",accent);root.append(line);
@@ -579,6 +636,10 @@ function paintSourceLanes(root,mapped,dims){
      if(!sourceVisit&&!cluster&&first.w>=146&&first.h>=70&&first.w<gap-18&&first.w<Math.min(305,dims.w*.72))continue;
      group.forEach(n=>marked.add(n.r.id));
      if(x < -50||x>dims.w+50)continue;
+     if(cluster&&!editing&&(!focused||focused===groups[i])){
+       const layout=SourceLane.units(groups,i,dims,y,!!(sourceVisit&&active));
+       if(layout){drawSourceUnits(root,group,layout,x,y,accent);continue}
+     }
      const records=group.map(n=>n.r);
      const b=button("",e=>{
        if(cluster)openSourceEvents(records);
@@ -698,6 +759,9 @@ function paint(){
    f.append(b);
  }
  layer.replaceChildren(f);
+ for(const rail of layer.querySelectorAll(".source-unit-rail[data-start]")){
+   rail.scrollLeft=Number(rail.dataset.start);rail.onscroll();
+ }
  // Read the untransformed text heights together; reserve exactly the scaled
  // height in each box so multiline wrapping matches the live editor.
  const heights=textLayouts.map(t=>t.offsetHeight*Number(t.dataset.textFactor));
@@ -1336,8 +1400,8 @@ syncTool();
 // The reader itself is a scrollable reading surface, not a zoom control.
 for(const type of ["pointerdown","wheel","dblclick"])sourceReader.addEventListener(type,e=>e.stopPropagation());
 function leaveSourceView(){if(sourceVisit)endSource(false)}
-stage.addEventListener("wheel",e=>{if(!sourceReader.contains(e.target))leaveSourceView()},true);
-stage.addEventListener("pointerdown",e=>{if(!e.target.closest("button,#sourceReader"))leaveSourceView()},true);
+stage.addEventListener("wheel",e=>{if(!sourceReader.contains(e.target)&&(e.ctrlKey||!e.target.closest(".source-units.is-scrollable")))leaveSourceView()},true);
+stage.addEventListener("pointerdown",e=>{if(!e.target.closest("button,#sourceReader,.source-units"))leaveSourceView()},true);
 for(const type of ["wheel","pointerdown","keydown"])$("sceneMinimap").addEventListener(type,leaveSourceView,true);
 $("less").onclick=()=>{leaveSourceView();discardReading();canvas.zoomBy(1/1.5)};
 $("more").onclick=()=>{leaveSourceView();discardReading();canvas.zoomBy(1.5)};

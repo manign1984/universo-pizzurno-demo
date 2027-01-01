@@ -29,8 +29,8 @@ const SourceLane=(()=>{
    if(short.length*6.6+8<=space)return short;
    return r.start&&r.end&&year(r)!==r.end.slice(0,4)?year(r)+"–"+r.end.slice(0,4):year(r);
  }
- // Preserve the exact coordinate of the chosen event even when several
- // neighbours still coincide at reading scale. Never split coincident dates.
+ // Bins keep the true temporal anchor. A bin can expose multiple individual
+ // controls below it without moving a record to another month or day.
  function groups(row,width,selected){
    const sorted=row.slice().sort((a,b)=>a.p.x-b.p.x||a.r.id.localeCompare(b.r.id));
    const gap=gapFor(width);
@@ -55,9 +55,35 @@ const SourceLane=(()=>{
    for(const bin of before)bin.members.reverse();
    return [...before,{x,members:middle},...collect(right)];
  }
+ const unitRoom=h=>h<390?102:136;
+ // Only the currently read bin can use the whole width. Other bins respect
+ // their neighbours and stay compact until there is room for named cards.
+ function units(bins,index,d,y,reading=false){
+   const {x,members}=bins[index],count=members.length;
+   if(count<2||x<0||x>d.w||y<0)return null;
+   const prev=bins[index-1],next=bins[index+1];
+   if(!reading&&(d.sx<100||y+unitRoom(d.h)>d.h+1||
+       members.some(n=>Math.abs(n.p.x-x)>.001)))return null;
+   // A single neighbour only needs its own marker (or its card at high
+   // zoom). Two potential fans divide the space at the midpoint.
+   const margin=b=>b.members.length>1?Math.abs(b.x-x)/2+7:
+     Math.max(54,Math.min(166,(b.members[0].w||0)/2+12));
+   const lo=Math.max(12,!reading&&prev?prev.x+margin(prev):0);
+   const hi=Math.min(d.w-12,!reading&&next?next.x-margin(next):d.w);
+   const available=hi-lo;
+   const min=d.w<620?132:156;
+   if(!reading&&(available<count*min||lo>x||hi<x))return null;
+   const width=Math.min(count*230,available);
+   const left=Math.min(hi-width,Math.max(lo,x-width/2));
+   const overflow=width<count*min;
+   const gutter=overflow?34:0;
+   const slots=overflow?Math.max(1,Math.floor((width-2*gutter)/min)):count;
+   const step=(width-2*gutter)/slots;
+   return {left,width,gutter,slots,step,compact:d.h<390};
+ }
  // Fit the actual dates of a group. Coincident events instead zoom to a
  // single reading scale. The bottom of the summary points to the chosen pin.
- function destination(engine,points,readerHeight,currentZoom,baseline=points[0].y){
+ function destination(engine,points,readerHeight,currentZoom,baseline=points[0].y,showUnits=false){
    const {w,h,sx}=engine.metrics(1);
    const first=points[0],last=points.at(-1);
    const distance=Math.abs(last.x-first.x);
@@ -65,7 +91,7 @@ const SourceLane=(()=>{
    const z=engine.clampZoom(distance>1e-8
      ?Math.max(currentZoom*1.08,Math.min(w*.72/(distance*sx),Math.max(reading,currentZoom*1.6)))
      :Math.max(reading,currentZoom));
-   const y=Math.min(h-44,Math.max(h*.61,(h+readerHeight)/2-4,readerHeight+43))-rowOffset(engine.metrics(z),baseline);
+   const y=(showUnits?h-unitRoom(h):Math.min(h-44,Math.max(h*.61,(h+readerHeight)/2-4,readerHeight+43)))-rowOffset(engine.metrics(z),baseline);
    return engine.anchoredPose({x:(first.x+last.x)/2,y:first.y},z,{x:w/2,y});
  }
  // The world contains large historical labels above the source. Reserve a
@@ -78,6 +104,6 @@ const SourceLane=(()=>{
    const parts=title.split(/\s+·\s+/);
    return {name:parts[0],work:parts.slice(1).join(" · ")};
  }
- return {period,span,compactPeriod,groups,gapFor,destination,rowOffset,caption};
+ return {period,span,compactPeriod,groups,gapFor,units,unitRoom,destination,rowOffset,caption};
 })();
 if(typeof module!=="undefined")module.exports=SourceLane;
