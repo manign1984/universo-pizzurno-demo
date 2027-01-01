@@ -111,3 +111,7 @@ En la vista general se mantienen los grupos. Cuando las tarjetas no caben juntas
 Los marcadores y las fichas del lienzo muestran el cursor de mano y se amplían suavemente al pasar el mouse. Vuelven a su tamaño al retirar el puntero. El efecto cubre también las fichas nuevas de tipo acontecimiento, con fuente asociada o sin ella. El punto común permite enfocar las fichas que comparten fecha.
 
 La ampliación es visual. El nivel de zoom de la cámara, los datos y las medidas guardadas permanecen iguales. La preferencia de reducir movimiento del sistema desactiva la transición.
+
+## 0.5.57 · Navegación entre tarjetas
+
+Las filas extensas conservan la posición elegida mientras se redibuja el lienzo. Se pueden recorrer por grupos con las flechas o de a una con la rueda. El intervalo de una tarjeta con dos fechas del mismo año muestra el año una sola vez. La ficha completa conserva la referencia original.

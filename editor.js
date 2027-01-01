@@ -494,7 +494,7 @@ function selectSourceEvent(index,range=false){
  if(!sourceVisit||!sourceVisit.records[index])return;
  const visit=sourceVisit,record=visit.records[index];
  const a=anchor(record);if(!a)return;
- visit.index=index;selected=record.id;
+ visit.index=index;visit.unitPage=null;selected=record.id;
  const prior=inspector.querySelector(".source-list-entry[aria-current]");
  if(prior)prior.removeAttribute("aria-current");
  const active=Array.from(inspector.querySelectorAll("[data-source-entry]")).find(b=>b.dataset.sourceEntry===record.id);
@@ -586,7 +586,7 @@ function drawSourceUnits(root,members,layout,x,y,accent){
    const label=SourceLane.period(record)+" · "+record.title;
    b.title=label;b.setAttribute("aria-label","Acontecimiento · "+label);
    b.setAttribute("aria-pressed",String(record.id===selected));
-   b.append(make("time",SourceLane.period(record,true)),make("strong",record.title));
+   b.append(make("time",SourceLane.unitDate(record)),make("strong",record.title));
    b.oncontextmenu=e=>{e.preventDefault();edit(record,true)};
    rail.append(b);
  }
@@ -596,17 +596,38 @@ function drawSourceUnits(root,members,layout,x,y,accent){
  row.append(joint,make("span",null,"source-branch"));
  if(gutter){
    row.classList.add("is-scrollable");
-   const prev=sourceStep("Mostrar tarjetas anteriores","‹",()=>rail.scrollBy({left:-step*slots}));
-   const next=sourceStep("Mostrar más tarjetas","›",()=>rail.scrollBy({left:step*slots}));
-   rail.dataset.start=String(clamp(active-Math.floor(slots/2),0,records.length-slots)*step);
-   const update=()=>{prev.disabled=rail.scrollLeft<2;next.disabled=rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-2};
-   rail.onscroll=update;
+   // The canvas can be redrawn while reading. Store a page of records
+   // in this visit, never the browser scroll position or a document field.
+   const visit=sourceVisit;
+   const buttons=Array.from(rail.children);
+   const prev=sourceStep("Mostrar tarjetas anteriores","‹",()=>show(offset-slots));
+   const next=sourceStep("Mostrar más tarjetas","›",()=>show(offset+slots));
+   let offset;
+   function show(requested){
+     offset=SourceLane.firstUnit(records.length,slots,active,requested);
+     buttons.forEach((b,j)=>{b.hidden=j<offset||j>=offset+slots});
+     prev.disabled=offset===0;next.disabled=offset+slots>=records.length;
+     if(visit&&!canvas.isMoving())visit.unitPage=offset;
+   }
+   show(visit?.unitPage);
    row.append(prev,rail,next);
+   let touchX,wheelTime=-Infinity;
+   row.ontouchstart=e=>{touchX=e.touches.length===1?e.touches[0].clientX:null};
+   row.ontouchend=e=>{
+     if(touchX==null||!e.changedTouches.length)return;
+     const dx=touchX-e.changedTouches[0].clientX;
+     if(Math.abs(dx)>38)show(offset+Math.sign(dx)*slots);
+     touchX=null;
+   };
+   row.onwheel=e=>{
+     if(e.ctrlKey)return;
+     e.stopPropagation();e.preventDefault();
+     if(e.timeStamp-wheelTime<200)return;
+     const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+     if(delta){show(offset+Math.sign(delta));wheelTime=e.timeStamp}
+   };
  }else row.append(rail);
  row.onpointerdown=e=>{if(!spacePan)e.stopPropagation()};
- row.onwheel=e=>{
-   if(gutter&&!e.ctrlKey){e.stopPropagation();e.preventDefault();rail.scrollLeft+=e.deltaX||e.deltaY}
- };
  root.append(row);
 }
 function paintSourceLanes(root,mapped,dims){
@@ -653,7 +674,7 @@ function paintSourceLanes(root,mapped,dims){
      const space=Math.min(gap-6,144,Math.max(0,2*Math.min(x,dims.w-x)-6));
      const stamp=SourceLane.compactPeriod(records,space);
      b.append(dot);
-     if(space>=stamp.length*5.9+3)b.append(make("span",stamp,"source-pin-date"));
+     if(!focused&&space>=stamp.length*5.9+3)b.append(make("span",stamp,"source-pin-date"));
      const name=cluster?group.length+" acontecimientos · "+SourceLane.span(records):record.title;
      b.dataset.id=record.id;
      b.title=cluster?name+" · Ver el tramo":SourceLane.period(record)+" · "+record.title;
@@ -762,9 +783,6 @@ function paint(){
    f.append(b);
  }
  layer.replaceChildren(f);
- for(const rail of layer.querySelectorAll(".source-unit-rail[data-start]")){
-   rail.scrollLeft=Number(rail.dataset.start);rail.onscroll();
- }
  // Read the untransformed text heights together; reserve exactly the scaled
  // height in each box so multiline wrapping matches the live editor.
  const heights=textLayouts.map(t=>t.offsetHeight*Number(t.dataset.textFactor));

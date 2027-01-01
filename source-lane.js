@@ -56,6 +56,17 @@ const SourceLane=(()=>{
    return [...before,{x,members:middle},...collect(right)];
  }
  const unitRoom=h=>h<390?102:136;
+ function firstUnit(count,slots,selected,requested){
+   const offset=requested??(selected-Math.floor(slots/2));
+   return Math.max(0,Math.min(count-slots,offset));
+ }
+ function unitDate(record){
+   if(record.start&&record.end&&record.start!==record.end&&record.start.length>4&&
+      record.start.slice(0,4)===record.end.slice(0,4)){
+     return date(record.start,true).slice(0,-5)+" – "+date(record.end,true);
+   }
+   return period(record,true);
+ }
  // Only the currently read bin can use the whole width. Other bins respect
  // their neighbours and stay compact until there is room for named cards.
  function units(bins,index,d,y,reading=false){
@@ -77,7 +88,7 @@ const SourceLane=(()=>{
    const left=Math.min(hi-width,Math.max(lo,x-width/2));
    const overflow=width<count*min;
    const gutter=overflow?34:0;
-   const slots=overflow?Math.max(1,Math.floor((width-2*gutter)/min)):count;
+   const slots=overflow?Math.max(1,Math.floor((width-2*gutter)/(d.w<620?min:184))):count;
    const step=(width-2*gutter)/slots;
    return {left,width,gutter,slots,step,compact:d.h<390};
  }
@@ -104,6 +115,6 @@ const SourceLane=(()=>{
    const parts=title.split(/\s+·\s+/);
    return {name:parts[0],work:parts.slice(1).join(" · ")};
  }
- return {period,span,compactPeriod,groups,gapFor,units,unitRoom,destination,rowOffset,caption};
+ return {period,span,compactPeriod,groups,gapFor,units,unitRoom,firstUnit,unitDate,destination,rowOffset,caption};
 })();
 if(typeof module!=="undefined")module.exports=SourceLane;

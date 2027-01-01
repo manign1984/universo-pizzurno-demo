@@ -88,3 +88,19 @@ for(const [width,height] of [[1471,640],[1134,533],[595,476],[360,425],[320,300]
 }
 assert.equal(JSON.stringify(events),original);
 console.log("Fichas simultáneas OK. Ramas, títulos, márgenes, navegación y fechas intactas.");
+assert.equal(Lane.unitDate({start:"1902-06-29",end:"1902-10-26"}),"29 jun – 26 oct 1902");
+assert.equal(Lane.unitDate({end:"1902"}),"Hasta 1902");
+for(const slots of [1,2,3,5,7]){
+ const seen=new Set();
+ let start=Lane.firstUnit(17,slots,0);
+ for(;;){
+   for(let i=start;i<start+slots;i++)seen.add(i);
+   const next=Lane.firstUnit(17,slots,0,start+slots);
+   if(next===start)break;
+   start=next;
+ }
+ assert.equal(seen.size,17);
+ assert.equal(Lane.firstUnit(17,slots,0,start),start);
+ assert.equal(Lane.firstUnit(17,slots,0,-slots),0);
+ assert.equal(Lane.firstUnit(17,slots,16),17-slots);
+}
