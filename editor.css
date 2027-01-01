@@ -263,7 +263,7 @@
 #work .source-event-marker,#work .source-event-marker:not(:disabled):hover{
   position:absolute;transform:translate(-50%,-50%);height:44px;width:48px;
   display:grid;place-items:center;pointer-events:auto;touch-action:none;
-  background:transparent;padding:0;border:0;cursor:zoom-in;color:var(--tone);border-radius:50%
+  background:transparent;padding:0;border:0;cursor:pointer;color:var(--tone);border-radius:50%
 }
 #work .source-event-marker .source-pin{
   display:grid;place-items:center;width:14px;height:14px;
@@ -371,6 +371,7 @@
 }
 #work .source-joint{
   position:absolute;left:var(--joint);top:0;width:12px;height:12px;
+  pointer-events:auto;cursor:pointer;min-height:0;padding:0;z-index:1;
   transform:translate(-50%,-50%);border-radius:50%;background:var(--tone);
   border:3px solid var(--paper,#fff);box-shadow:0 0 0 1px var(--tone)
 }
@@ -382,14 +383,14 @@
   content:"";position:absolute;left:var(--joint);top:0;width:1px;height:var(--fork);background:var(--tone);opacity:.4
 }
 #work .source-unit-rail{
-  flex:1;min-width:0;display:flex;gap:var(--gap);padding:0 calc(var(--gap)/2) 4px;
+  flex:1;min-width:0;display:flex;gap:var(--gap);margin-inline:-7px;padding:0 calc(var(--gap)/2 + 7px) 10px;
   overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-snap-type:x mandatory;
-  scroll-padding-inline:calc(var(--gap)/2);margin-top:calc(var(--fork) - var(--indent));
+  scroll-padding-inline:calc(var(--gap)/2 + 7px);margin-top:calc(var(--fork) - var(--indent));
   padding-top:calc(var(--indent) - var(--fork));pointer-events:auto;touch-action:pan-x
 }
 #work .source-unit-rail .source-unit{
   position:relative;display:flex;flex-direction:column;flex:0 0 calc(var(--step) - var(--gap));
-  height:var(--tile);min-width:0;padding:7px 11px;gap:4px;align-items:flex-start;justify-content:flex-start;
+  height:var(--tile);min-width:0;padding:7px 10px;gap:4px;align-items:flex-start;justify-content:flex-start;
   border-radius:9px;border:1px solid color-mix(in srgb,var(--tone) 24%,white);
   box-shadow:0 2px 4px #38200b08;background:#fffefa;scroll-snap-align:start;
   text-align:left;color:#293e43;white-space:normal;cursor:pointer
@@ -407,7 +408,7 @@
   border-radius:50%;border:1px solid var(--tone)
 }
 #work .source-unit strong{
-  font:600 14px/1.18 Georgia,"Times New Roman",serif;letter-spacing:-.12px;overflow-wrap:anywhere;
+  font:600 clamp(13px,calc(var(--step) * .07),14px)/1.18 Georgia,"Times New Roman",serif;letter-spacing:-.12px;overflow-wrap:anywhere;
   display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden
 }
 #work .source-unit-rail .source-unit:is(:focus-visible,:hover,[aria-pressed=true]){
@@ -425,3 +426,24 @@
 #work .source-units.is-short{--fork:17px;--indent:30px;--tile:64px}
 #work .source-units.is-short .source-unit{padding:6px 8px;gap:3px}
 #work .source-units.is-short strong{font-size:13px;-webkit-line-clamp:2}
+
+/* The preview only changes the painted size. Keep the camera transform,
+   the date, and the dimensions in the document independent of hover. */
+#work .item.suceso{cursor:pointer}
+#work .source-joint::after{content:"";position:absolute;inset:-12px;border-radius:50%}
+#work .source-units .source-joint:not(:disabled):hover{background:var(--tone);border-color:var(--paper,#fff)}
+@media (any-hover:hover){
+  #work .item.suceso,#work .source-unit,#work .source-joint,#work .source-pin-date{
+    transition:transform .18s ease-out,box-shadow .18s ease-out,background-color .18s ease-out
+  }
+  #work .zoom-stage:not(.space-pan,.is-dragging) .item.suceso:hover{
+    --event-grow:1.10;z-index:4;box-shadow:0 5px 16px #20374025
+  }
+  #work .zoom-stage:not(.space-pan,.is-dragging) .source-unit:hover{
+    transform:scale(1.08);z-index:2;box-shadow:0 3px 7px #43231517
+  }
+  #work .zoom-stage:not(.space-pan,.is-dragging) .source-event-marker:hover .source-pin{transform:scale(1.42)}
+  #work .zoom-stage:not(.space-pan,.is-dragging) .source-event-cluster:hover .source-pin{transform:scale(1.21)}
+  #work .zoom-stage:not(.space-pan,.is-dragging) .source-event-marker:hover .source-pin-date{transform:translateX(-50%) scale(1.08)}
+  #work .zoom-stage:not(.space-pan,.is-dragging) .source-joint:hover{transform:translate(-50%,-50%) scale(1.42)}
+}

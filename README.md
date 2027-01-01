@@ -105,3 +105,9 @@ Para probar la distribución, las fechas coincidentes y el encuadre con registro
 Al acercar el eje, una ramificación une las fichas al punto temporal que comparten. Cada tarjeta tiene su título y su fecha, y se puede seleccionar directamente. El detalle conserva su cita y el acceso a **Editar ficha**. Al abrir un registro desde la biblioteca se selecciona ese mismo acontecimiento entre sus vecinos de la misma fuente y el mismo renglón.
 
 En la vista general se mantienen los grupos. Cuando las tarjetas no caben juntas en el detalle, se pueden recorrer horizontalmente con los controles laterales. La separación se calcula únicamente en pantalla y conserva la precisión de cada fecha, incluso cuando la fuente solo indica un año de finalización.
+
+## 0.5.56 · Respuesta de los acontecimientos al pasar el mouse
+
+Los marcadores y las fichas del lienzo muestran el cursor de mano y se amplían suavemente al pasar el mouse. Vuelven a su tamaño al retirar el puntero. El efecto cubre también las fichas nuevas de tipo acontecimiento, con fuente asociada o sin ella. El punto común permite enfocar las fichas que comparten fecha.
+
+La ampliación es visual. El nivel de zoom de la cámara, los datos y las medidas guardadas permanecen iguales. La preferencia de reducir movimiento del sistema desactiva la transición.

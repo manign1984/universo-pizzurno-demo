@@ -590,7 +590,10 @@ function drawSourceUnits(root,members,layout,x,y,accent){
    b.oncontextmenu=e=>{e.preventDefault();edit(record,true)};
    rail.append(b);
  }
- row.append(make("span",null,"source-joint"),make("span",null,"source-branch"));
+ const joint=button("",()=>openSourceEvents(records,active>=0?records[active].id:undefined),"source-joint");
+ joint.title="Ver "+records.length+" acontecimientos · "+SourceLane.span(records);
+ joint.setAttribute("aria-label",joint.title);
+ row.append(joint,make("span",null,"source-branch"));
  if(gutter){
    row.classList.add("is-scrollable");
    const prev=sourceStep("Mostrar tarjetas anteriores","‹",()=>rail.scrollBy({left:-step*slots}));
@@ -702,7 +705,7 @@ function paint(){
    Object.assign(b.style,{width:r.w+"px",height:r.h+"px",opacity:r.opacity/100,fontSize:r.size+"px",fontFamily:font(),color:tone(r),textAlign:({Centro:"center",Derecha:"right"}[r.align]||"left")});
    // Keep layout in the element's own units. Transform the entire object so images,
    // text, borders and wrapping all scale together with the same camera.
-   b.style.transform="translate(-50%,-50%) scale("+scale+")";
+   b.style.transform="translate(-50%,-50%) scale("+scale+")"+(r.type==="suceso"?" scale(var(--event-grow,1))":"");
    b.style.setProperty("--inverse-scale",1/scale);
    if(original){
      b.classList.add("original-file",original.kind==="image"?"original-image":"original-pdf");
