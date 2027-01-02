@@ -1,6 +1,6 @@
 # Universo Pizzurno · versión pública de desarrollo
 
-Prototipo 0.5.49 de una cronología espacial interactiva centrada en Pablo Antonio Pizzurno. Se han retirado todos los registros de ejemplo: el lienzo parte vacío, salvo por el eje biográfico basado en las fechas públicas de nacimiento y fallecimiento. Solo se incorporarán registros documentados cuya publicación se autorice.
+Prototipo 0.5.59 de una cronología espacial interactiva centrada en Pablo Antonio Pizzurno. Se han retirado todos los registros de ejemplo: el lienzo parte vacío, salvo por el eje biográfico basado en las fechas públicas de nacimiento y fallecimiento. Solo se incorporarán registros documentados cuya publicación se autorice.
 
 ## Edición local
 La herramienta activa se identifica con el relleno de color de la barra superior, que también contiene los controles de zoom. El borde inferior queda reservado para la escala temporal. Los extremos del eje biográfico se identifican únicamente por las edades 0 y 74.
@@ -127,3 +127,9 @@ Si hay dos copias distintas sin una base común verificada, el editor resguarda 
 Antes de cambiar de equipo comprobá que aparezca **Respaldado en GitHub**. **Cerrar sesión en este equipo** olvida la autorización de ese perfil y mantiene el borrador local. Para revocar el acceso de una clave utilizá la configuración personal de GitHub.
 
 Pruebas con datos ficticios en Node: `node test-session-sync.js`, `node test-sync-remember-ui.js`, `node test-credential-store.js` y `node test-github-sync.js`.
+
+## 0.5.59 · Herramientas del archivo
+
+Los diez botones del editor combinan el nombre de la herramienta con una ilustración de época. El retrato es ilustrativo. Las imágenes se distribuyen juntas en `herramientas.webp` y los nombres y accesos de teclado se mantienen en el HTML. Al pasar el puntero se amplía solo la ilustración, salvo si el sistema pide reducir el movimiento. El borde verde identifica las herramientas activas.
+
+Al abrir un panel, la barra se adapta al ancho disponible. En pantallas angostas se puede desplazar la fila de herramientas horizontalmente. El zoom queda accesible fuera de esa fila. Esta versión conserva el formato de los datos y la conexión con el repositorio privado.

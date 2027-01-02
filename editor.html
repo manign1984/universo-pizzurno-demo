@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="script-src 'self'; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'">
 <title>Editor local · Universo Pizzurno</title>
 <link rel="stylesheet" href="styles.css?v=0.5.6">
-<link rel="stylesheet" href="editor.css?v=0.5.58">
+<link rel="stylesheet" href="editor.css?v=0.5.59">
 <link rel="stylesheet" href="reader-window.css?v=0.5.49">
 </head>
 <body id="work">
@@ -28,18 +28,20 @@
 <div id="entries"></div>
 </aside>
 <section class="desk">
-<nav id="inserts" aria-label="Insertar en el borrador">
+<div class="editor-bar">
 <button id="toggleLib" aria-label="Mostrar u ocultar biblioteca" title="Biblioteca">☰</button>
+<nav id="inserts" aria-label="Herramientas del editor">
 <button data-kind="persona">Persona</button><button data-kind="institucion">Institución</button><button data-kind="suceso">Acontecimiento</button>
 <button data-kind="fuente">Fuente</button>
 <button data-kind="texto">Texto</button><button data-kind="forma" aria-expanded="false" aria-controls="shapeCatalog">Forma</button><div id="shapeCatalog" hidden aria-label="Catálogo de formas"></div>
 <button data-kind="correspondencia">Correspondencia</button>
 <button id="guideYears" class="guide-toggle" aria-pressed="false" title="Mostrar u ocultar líneas verticales de años">Guías años</button><button id="guideMonths" class="guide-toggle" aria-pressed="false" title="Mostrar u ocultar líneas verticales de meses">Guías meses</button><button id="guideMinisters" class="guide-toggle" aria-pressed="false" title="Mostrar u ocultar gestiones ministeriales">Ministros</button>
+</nav>
 <div class="editor-zoom" role="group" aria-label="Controles de zoom">
 <button id="less" aria-label="Alejar">−</button><label class="zoom-percentage" title="Escribí un porcentaje y presioná Enter"><input id="zoomValue" type="number" min="0.01" max="409600" step="any" value="100" aria-label="Nivel de zoom (%)"> %</label><button id="more" aria-label="Acercar">+</button><button id="general">Vista general</button>
 </div>
 <span id="sceneZone" hidden></span><span id="sceneLevel" hidden></span><span id="sceneInstructions" hidden></span>
-</nav>
+</div>
 <div id="textTools" class="text-tools" role="toolbar" aria-label="Personalizar texto" hidden>
   <div class="text-tool-group"><label for="textFont">Fuente</label><select id="textFont" data-text-key="textFont" aria-label="Tipografía"></select>
   <label for="textSize">Tamaño</label><button type="button" id="textMinus" aria-label="Reducir tamaño de texto" title="Reducir tamaño">−</button><input type="number" id="textSize" data-text-key="size" min="1" max="10000" step=".5" aria-label="Tamaño de texto"><button type="button" id="textPlus" aria-label="Aumentar tamaño de texto" title="Aumentar tamaño">+</button></div>
