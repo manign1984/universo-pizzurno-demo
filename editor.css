@@ -447,3 +447,18 @@
   #work .zoom-stage:not(.space-pan,.is-dragging) .source-event-marker:hover .source-pin-date{transform:translateX(-50%) scale(1.08)}
   #work .zoom-stage:not(.space-pan,.is-dragging) .source-joint:hover{transform:translate(-50%,-50%) scale(1.42)}
 }
+
+#work #syncDialog{width:min(540px,calc(100vw - 24px));padding:22px 24px;border-radius:14px;font-size:14px}
+#syncDialog h3{font:600 19px Georgia,serif;margin:0}
+#work #syncDialog #syncMessage{border-radius:7px;padding:10px 12px;font-size:14px;color:#145a59;background:#edf7f5}
+#work #syncDialog #syncMessage[data-warning=true]{background:#fff4e4;color:#804813}
+#work #syncDialog button:not(#syncClose){font-size:13px;min-height:36px}
+#work #syncDialog input[type=password]{padding:10px 12px}
+#work #syncDialog details,#syncExit{border-top:1px solid #dce5e8;margin-top:15px;padding-top:14px}
+#work #syncDialog .syncHint{font-size:13px;line-height:1.45;margin:6px 0}
+#work #syncDialog a{color:#086762;text-underline-offset:3px;margin-left:5px}
+#syncChoice{background:#f7fafb;padding:14px;border-radius:10px}
+#work #syncDialog #syncDisconnect{color:#853c30}
+#work #syncDialog #syncCopies button{display:block;width:100%;white-space:normal;margin-top:7px}
+#syncCopies{max-height:170px;overflow:auto}
+#cloudStatus[data-warning=true]{color:#894b11}

@@ -1315,10 +1315,56 @@ function revisions(){
   b.append(make("small",new Date(h.time).toLocaleString("es-AR")+(i===cursor?" · Actual":"")),make("span",h.label));inspector.prepend(b);
  });refresh();
 }
+// These separate local snapshots survive trimming the editor undo history.
+// They contain only a validated project bundle, never the authorization.
+function localCopy(mode,run){
+ if(!db||failed)return Promise.reject(Error("Almacenamiento no disponible. Descargá una copia antes de continuar."));
+ return new Promise((resolve,reject)=>{
+   const tx=db.transaction("state",mode),store=tx.objectStore("state");
+   let result;
+   tx.oncomplete=()=>resolve(result);
+   tx.onabort=()=>reject(Error("No se pudo resguardar el borrador. Se conserva la copia actual."));
+   run(store,value=>{result=value});
+ });
+}
+const copiesKey="sync-snapshots-v1";
+async function protectCopy(pack){
+ const key="local-snapshot:"+await PizzurnoSync.digest(pack);
+ await localCopy("readwrite",store=>{
+   const read=store.get(copiesKey);
+   read.onsuccess=()=>{
+     const list=read.result||[];
+     if(list.some(x=>x.key===key))return;
+     store.add(pack,key);
+     store.put([{key,count:pack.doc.items.length,time:Date.now()},...list],copiesKey);
+   };
+ });
+}
+async function listCopies(){
+ const list=await localCopy("readonly",(store,done)=>{
+   const read=store.get(copiesKey);read.onsuccess=()=>done(read.result||[]);
+ });
+ const target=$("syncCopies");target.replaceChildren();
+ for(const {key,time,count} of list){
+   const stamp=new Date(time).toLocaleString("es-AR");
+   target.append(button("Descargar · "+count+" elementos · "+stamp,async()=>{
+     try{
+       const pack=await localCopy("readonly",(store,done)=>{
+         const req=store.get(key);req.onsuccess=()=>done(req.result);
+       });
+       if(!pack||"local-snapshot:"+await PizzurnoSync.digest(pack)!==key)throw Error();
+       downloadPack(pack,"Respaldo-local-"+time);
+     }catch{$("syncMessage").textContent="No se pudo verificar el respaldo local."}
+   }));
+ }
+}
 function download(){
  if(textSession)finishText();
- const json=JSON.stringify(D.bundle(doc(),files)),url=URL.createObjectURL(new Blob([json],{type:"application/json"}));
- const a=make("a");a.href=url;a.download="Universo-Pizzurno-"+new Date().toISOString().slice(0,10)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ downloadPack(D.bundle(doc(),files),new Date().toISOString().slice(0,10));
+}
+function downloadPack(pack,name){
+ const json=JSON.stringify(pack),url=URL.createObjectURL(new Blob([json],{type:"application/json"}));
+ const a=make("a");a.href=url;a.download="Universo-Pizzurno-"+name+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 // A fondo is an additive import, not a restore of a complete local backup.
 function addArchive(data){
@@ -1604,7 +1650,10 @@ async function init(){
   preview:previewMode,
   snapshot:()=>D.bundle(doc(),files),
   finish:()=>ready&&leave(),
-  canAuto:()=>ready&&!busy&&!textPending()&&!saving&&!drag,
+  canAuto:()=>ready&&!busy&&!textPending()&&!saving&&!drag&&!failed,
+  canReplace:()=>ready&&!busy&&!textSession&&!saving&&!drag&&!failed,
+  canRefresh:()=>ready&&!busy&&!textSession&&!saving&&!drag&&!failed&&!currentForm&&!sourceVisit&&!reading&&!document.querySelector("dialog[open]"),
+  protect:protectCopy,listCopies,
   adopt:(pack,label)=>{
    const mapped={...files},newItems=pack.doc.items.map(r=>({...r})),map=new Map();
    // Old local history must retain its original attachment IDs.

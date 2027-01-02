@@ -58,7 +58,11 @@ const PizzurnoSync=(()=>{
      if(bytes.length!==meta.size)throw Error("El archivo remoto está incompleto.");
      return D.read(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
    }
-   async function current(D){await privacy();let commit=await head();return {commit,pack:await at(commit,D)}}
+   async function current(D,known){
+   await privacy();const commit=await head();
+   if(known&&known===commit)return {commit,unchanged:true};
+   return {commit,pack:await at(commit,D)};
+ }
    async function save(expected,pack,D,label="Guardar"){
      await privacy();if(!shaOK(expected)||await head()!==expected)throw Error("Otra sesión cambió GitHub. No se sobrescribió nada.");
      const text=JSON.stringify(D.read(JSON.stringify(pack)));
